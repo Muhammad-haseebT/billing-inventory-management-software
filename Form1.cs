@@ -9,6 +9,7 @@ namespace WinFormsApp2
     public partial class Form1 : Form
     {
         bool isPasswordVisible = false;
+        private readonly ErrorProvider _errors;
         public TextBox tb;
         public static Form1 f = null!;
 
@@ -24,10 +25,27 @@ namespace WinFormsApp2
             Theme.StylePrimaryButton(button2);
             Theme.StyleLinkButton(button1);
 
+            _errors = ValidationUi.CreateProvider(this);
+            _errors.ContainerControl = this;
+            ValidationUi.ClearOnEdit(_errors, textBox12Host, textBox12);
+            ValidationUi.ClearOnEdit(_errors, textBox2Host, textBox2);
+            ApplyDesign();
+
             panelRight.Resize += (s, e) => CenterCard();
             panelLeft.Resize += (s, e) => CenterBrand();
             CenterCard();
             CenterBrand();
+        }
+
+        private void ApplyDesign()
+        {
+            textBox12.AccessibleName = "Username";
+            textBox2.AccessibleName = "Password";
+            iconPictureBox1.AccessibleName = "Show or hide password";
+            button2.AccessibleName = "Sign in";
+            button1.AccessibleName = "Create an account";
+            button2.TabIndex = 3;
+            button1.TabIndex = 4;
         }
 
         private void CenterCard()
@@ -73,9 +91,14 @@ namespace WinFormsApp2
         {
             try
             {
-                if (string.IsNullOrWhiteSpace(textBox12.Text) || string.IsNullOrWhiteSpace(textBox2.Text))
+                _errors.Clear();
+                bool missingUsername = string.IsNullOrWhiteSpace(textBox12.Text);
+                bool missingPassword = string.IsNullOrWhiteSpace(textBox2.Text);
+                if (missingUsername) _errors.SetError(textBox12Host, "Username is required.");
+                if (missingPassword) _errors.SetError(textBox2Host, "Password is required.");
+                if (missingUsername || missingPassword)
                 {
-                    MessageBox.Show("Please fill all the fields");
+                    (missingUsername ? textBox12 : textBox2).Focus();
                     return;
                 }
 
@@ -90,10 +113,10 @@ namespace WinFormsApp2
                 if (loginOk)
                 {
                     tb = textBox12;
+                    textBox2.Text = string.Empty;
                     Form3 form3 = new Form3();
                     form3.Show();
                     this.Hide();
-                    form3.FormClosed += (s, args) => Application.Exit();
                     Toast.Show("Login Successful", form3);
                 }
                 else

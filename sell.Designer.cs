@@ -31,7 +31,6 @@ namespace WinFormsApp2
         private void InitializeComponent()
         {
             components = new System.ComponentModel.Container();
-            System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(sell));
             tableShell = new TableLayoutPanel();
             panelEditBanner = new Panel();
             labelEditBanner = new Label();
@@ -106,8 +105,6 @@ namespace WinFormsApp2
             tableSummaryButtons = new TableLayoutPanel();
             iconButton5 = new FontAwesome.Sharp.IconButton();
             iconButton6 = new FontAwesome.Sharp.IconButton();
-            printDocument1 = new System.Drawing.Printing.PrintDocument();
-            printPreviewDialog1 = new PrintPreviewDialog();
             toolTip1 = new ToolTip(components);
             tableShell.SuspendLayout();
             panelEditBanner.SuspendLayout();
@@ -1026,15 +1023,6 @@ namespace WinFormsApp2
             iconButton6.Click += iconButton6_Click;
             tableSummaryButtons.Controls.Add(iconButton6, 1, 0);
 
-            // ── Other designer components ──────────────────────────────────
-            printPreviewDialog1.AutoScrollMargin = new Size(0, 0);
-            printPreviewDialog1.AutoScrollMinSize = new Size(0, 0);
-            printPreviewDialog1.ClientSize = new Size(400, 300);
-            printPreviewDialog1.Enabled = true;
-            printPreviewDialog1.Icon = (Icon)resources.GetObject("printPreviewDialog1.Icon");
-            printPreviewDialog1.Name = "printPreviewDialog1";
-            printPreviewDialog1.Visible = false;
-
             // ── sell ───────────────────────────────────────────────────────
             AutoScaleDimensions = new SizeF(96F, 96F);
             AutoScaleMode = AutoScaleMode.Dpi;
@@ -1135,8 +1123,6 @@ namespace WinFormsApp2
         private FontAwesome.Sharp.IconButton iconButton5;
         private ComboBox comboBox2;
         private Label labelInvoiceType;
-        private System.Drawing.Printing.PrintDocument printDocument1;
-        private PrintPreviewDialog printPreviewDialog1;
         private ToolTip toolTip1;
         private FontAwesome.Sharp.IconButton iconButton6;
         private TableLayoutPanel tableLeft;

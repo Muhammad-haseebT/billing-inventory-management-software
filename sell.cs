@@ -78,13 +78,61 @@ namespace WinFormsApp2
 
             toolTip1.SetToolTip(label8, $"Profit: {_profit}");
             iconButton5.Enabled = false;
+
+            _errors = ValidationUi.CreateProvider(this);
+            ValidationUi.ClearOnSelect(_errors, comboBox1Host, comboBox1);
+            ValidationUi.ClearOnEdit(_errors, textBox1Host, textBox1);
+            ValidationUi.ClearOnEdit(_errors, textBox10Host, textBox10);
+            ValidationUi.ClearOnEdit(_errors, textBox2Host, textBox2);
+            ValidationUi.ClearOnEdit(_errors, textBox3Host, textBox3);
+            ValidationUi.ClearOnEdit(_errors, textBox4Host, textBox4);
+            ValidationUi.ClearOnEdit(_errors, textBox9Host, textBox9);
+            ApplyDesign();
+
             UpdateCartEmptyState();
+        }
+
+        private void ApplyDesign()
+        {
+            textBox1.AccessibleName = "Customer name";
+            comboBox2.AccessibleName = "Invoice type";
+            textBox10.AccessibleName = "Invoice ID";
+            iconButton4.AccessibleName = "Load invoice";
+            comboBox1.AccessibleName = "Product";
+            textBox2.AccessibleName = "Quantity";
+            textBox3.AccessibleName = "Retail price";
+            textBox4.AccessibleName = "Discount percent";
+            textBox5.AccessibleName = "Available stock";
+            textBox6.AccessibleName = "Cost price";
+            iconButton2.AccessibleName = "Add to cart";
+            iconButton3.AccessibleName = "Save row";
+            iconButton1.AccessibleName = "Reset item fields";
+            dataGridView1.AccessibleName = "Cart items";
+            textBox8.AccessibleName = "Total";
+            textBox9.AccessibleName = "Received amount";
+            btnSell.AccessibleName = "Complete sale";
+            iconButton5.AccessibleName = "Save changes";
+            iconButton6.AccessibleName = "Preview PDF";
         }
 
         /// <summary>Triggers the same action as the Sell button (used by the F9 shortcut).</summary>
         public void TriggerCompleteSale()
         {
             if (btnSell.Enabled) btnSell.PerformClick();
+        }
+
+        /// <summary>Esc: clears the cart input row and leaves edit-row mode.</summary>
+        public void ClearInputRow()
+        {
+            if (_isSaving) return;
+            _errors.Clear();
+            textBox2.Text = string.Empty;
+            textBox3.Text = string.Empty;
+            textBox4.Text = "0";
+            iconButton2.Enabled = true;
+            comboBox1.Enabled = true;
+            iconButton3.Enabled = false;
+            textBox2.Focus();
         }
 
         private void UpdateCartEmptyState()
@@ -99,6 +147,11 @@ namespace WinFormsApp2
                 e.SuppressKeyPress = true;
                 if (iconButton2.Enabled) iconButton2.PerformClick();
             }
+            else if (e.KeyCode == Keys.Escape)
+            {
+                e.SuppressKeyPress = true;
+                ClearInputRow();
+            }
         }
 
         // ── State ────────────────────────────────────────────────────────────
@@ -107,6 +160,7 @@ namespace WinFormsApp2
         string _filePath = string.Empty;
         int    _invoiceId = 0;  // currently active invoice id (for edit mode)
         bool   _isSaving  = false;
+        ErrorProvider _errors = null!;
         decimal _editReceived = 0m;
         string _lastPdfError = string.Empty;
 
@@ -350,27 +404,28 @@ namespace WinFormsApp2
         private bool TryReadReceived(out decimal received)
         {
             received = 0m;
+            _errors.SetError(textBox9Host, string.Empty);
             string text = textBox9.Text.Trim();
             if (string.IsNullOrEmpty(text)) return true;
 
             if (!decimal.TryParse(text, out received))
             {
-                MessageBox.Show("Received amount must be a number.", "Validation Error",
-                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                _errors.SetError(textBox9Host, "Received amount must be a number.");
+                textBox9.Focus();
                 return false;
             }
 
             if (received < 0)
             {
-                MessageBox.Show("Received amount cannot be negative.", "Validation Error",
-                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                _errors.SetError(textBox9Host, "Received amount cannot be negative.");
+                textBox9.Focus();
                 return false;
             }
 
             if (received != Money.Round(received))
             {
-                MessageBox.Show("Received amount can have at most 2 decimal places.", "Validation Error",
-                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                _errors.SetError(textBox9Host, "Received amount can have at most 2 decimal places.");
+                textBox9.Focus();
                 return false;
             }
 
@@ -458,13 +513,14 @@ namespace WinFormsApp2
         private void btnSell_Click_1(object sender, EventArgs e)
         {
             if (_isSaving) return;
+            _errors.Clear();
 
             string customerName = textBox1.Text.Trim();
 
             if (string.IsNullOrEmpty(customerName))
             {
-                MessageBox.Show("Please enter the customer's name.", "Validation Error",
-                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                _errors.SetError(textBox1Host, "Please enter the customer's name.");
+                textBox1.Focus();
                 return;
             }
 
@@ -628,53 +684,65 @@ namespace WinFormsApp2
 
         private void iconButton2_Click(object sender, EventArgs e)
         {
+            _errors.Clear();
+
             if (comboBox1.SelectedItem is null)
             {
-                MessageBox.Show("Please select a product.", "Validation Error",
-                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                _errors.SetError(comboBox1Host, "Please select a product.");
+                comboBox1.Focus();
                 return;
             }
 
             if (string.IsNullOrEmpty(textBox2.Text) || string.IsNullOrEmpty(textBox3.Text) || string.IsNullOrEmpty(textBox4.Text))
             {
-                MessageBox.Show("Please fill all fields", "Validation Error",
-                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                if (string.IsNullOrEmpty(textBox2.Text)) _errors.SetError(textBox2Host, "Please fill all fields");
+                if (string.IsNullOrEmpty(textBox3.Text)) _errors.SetError(textBox3Host, "Please fill all fields");
+                if (string.IsNullOrEmpty(textBox4.Text)) _errors.SetError(textBox4Host, "Please fill all fields");
+                (string.IsNullOrEmpty(textBox2.Text) ? textBox2
+                    : string.IsNullOrEmpty(textBox3.Text) ? textBox3 : textBox4).Focus();
                 return;
             }
 
             if (!int.TryParse(textBox2.Text.Trim(), out int qty) || qty <= 0)
             {
-                MessageBox.Show("Quantity must be a whole number greater than zero.", "Validation Error",
-                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                _errors.SetError(textBox2Host, "Quantity must be a whole number greater than zero.");
+                textBox2.Focus();
                 return;
             }
 
             if (!int.TryParse(textBox5.Text.Trim(), out int availableStock) || qty > availableStock)
             {
-                MessageBox.Show("Quantity is greater than available stock", "Validation Error",
-                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                _errors.SetError(textBox2Host, "Quantity is greater than available stock");
+                textBox2.Focus();
                 return;
             }
 
             if (!decimal.TryParse(textBox3.Text.Trim(), out decimal unitPrice) || unitPrice <= 0)
             {
-                MessageBox.Show("Price must be a number greater than zero.", "Validation Error",
-                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                _errors.SetError(textBox3Host, "Price must be a number greater than zero.");
+                textBox3.Focus();
                 return;
             }
 
             if (!decimal.TryParse(textBox4.Text.Trim(), out decimal discountPercent)
                 || discountPercent < 0 || discountPercent > 100)
             {
-                MessageBox.Show("Discount must be a number between 0 and 100.", "Validation Error",
-                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                _errors.SetError(textBox4Host, "Discount must be a number between 0 and 100.");
+                textBox4.Focus();
                 return;
             }
 
-            if (unitPrice != Money.Round(unitPrice) || discountPercent != Money.Round(discountPercent))
+            if (unitPrice != Money.Round(unitPrice))
             {
-                MessageBox.Show("Price and discount can have at most 2 decimal places.", "Validation Error",
-                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                _errors.SetError(textBox3Host, "Price can have at most 2 decimal places.");
+                textBox3.Focus();
+                return;
+            }
+
+            if (discountPercent != Money.Round(discountPercent))
+            {
+                _errors.SetError(textBox4Host, "Discount can have at most 2 decimal places.");
+                textBox4.Focus();
                 return;
             }
 
@@ -826,6 +894,7 @@ namespace WinFormsApp2
         {
             if (_isSaving) return;
             if (comboBox1.SelectedItem is null) return;
+            _errors.Clear();
 
             foreach (DataGridViewRow row in dataGridView1.Rows)
             {
@@ -833,30 +902,30 @@ namespace WinFormsApp2
                 {
                     if (!int.TryParse(textBox2.Text.Trim(), out int qty) || qty <= 0)
                     {
-                        MessageBox.Show("Quantity must be a whole number greater than zero.", "Validation Error",
-                            MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                        _errors.SetError(textBox2Host, "Quantity must be a whole number greater than zero.");
+                        textBox2.Focus();
                         return;
                     }
 
                     if (!int.TryParse(textBox5.Text.Trim(), out int availableStock) || qty > availableStock)
                     {
-                        MessageBox.Show("Quantity is greater than available stock", "Validation Error",
-                            MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                        _errors.SetError(textBox2Host, "Quantity is greater than available stock");
+                        textBox2.Focus();
                         return;
                     }
 
                     if (!decimal.TryParse(textBox3.Text.Trim(), out decimal unitPrice) || unitPrice <= 0)
                     {
-                        MessageBox.Show("Price must be a number greater than zero.", "Validation Error",
-                            MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                        _errors.SetError(textBox3Host, "Price must be a number greater than zero.");
+                        textBox3.Focus();
                         return;
                     }
 
                     if (!decimal.TryParse(textBox4.Text.Trim(), out decimal discountPercent)
                         || discountPercent < 0 || discountPercent > 100)
                     {
-                        MessageBox.Show("Discount must be a number between 0 and 100.", "Validation Error",
-                            MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                        _errors.SetError(textBox4Host, "Discount must be a number between 0 and 100.");
+                        textBox4.Focus();
                         return;
                     }
 
@@ -880,11 +949,12 @@ namespace WinFormsApp2
         private void iconButton4_Click(object sender, EventArgs e)
         {
             if (string.IsNullOrWhiteSpace(textBox10.Text)) return;
+            _errors.Clear();
 
             if (!int.TryParse(textBox10.Text.Trim(), out int invoiceId) || invoiceId <= 0)
             {
-                MessageBox.Show("Invoice id must be a whole number greater than zero.", "Validation Error",
-                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                _errors.SetError(textBox10Host, "Invoice id must be a whole number greater than zero.");
+                textBox10.Focus();
                 return;
             }
 
@@ -944,11 +1014,12 @@ namespace WinFormsApp2
         {
             if (_isSaving) return;
             if (string.IsNullOrWhiteSpace(textBox10.Text)) return;
+            _errors.Clear();
 
             if (!int.TryParse(textBox10.Text.Trim(), out int invoiceId) || invoiceId <= 0)
             {
-                MessageBox.Show("Invoice id must be a whole number greater than zero.", "Validation Error",
-                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                _errors.SetError(textBox10Host, "Invoice id must be a whole number greater than zero.");
+                textBox10.Focus();
                 return;
             }
 
@@ -1043,6 +1114,7 @@ namespace WinFormsApp2
 
         private void iconButton6_Click(object sender, EventArgs e)
         {
+            _errors.Clear();
             int previewId;
             if (string.IsNullOrWhiteSpace(textBox10.Text))
             {
@@ -1050,8 +1122,8 @@ namespace WinFormsApp2
             }
             else if (!int.TryParse(textBox10.Text.Trim(), out previewId) || previewId <= 0)
             {
-                MessageBox.Show("Invoice id must be a whole number greater than zero.", "Validation Error",
-                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                _errors.SetError(textBox10Host, "Invoice id must be a whole number greater than zero.");
+                textBox10.Focus();
                 return;
             }
 

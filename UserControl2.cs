@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using WinFormsApp2.Data;
 using WinFormsApp2.Services;
 using WinFormsApp2.UI;
@@ -7,6 +8,9 @@ namespace WinFormsApp2
 {
     public partial class UserControl2 : UserControl
     {
+        private CancellationTokenSource? _loadCts;
+        private int _loadVersion;
+
         public UserControl2()
         {
             InitializeComponent();
@@ -23,9 +27,16 @@ namespace WinFormsApp2
             dataGridView1.RowsAdded += (s, e) => UpdateProductEmptyState();
             dataGridView1.RowsRemoved += (s, e) => UpdateProductEmptyState();
 
-            LoadAllData();
-            CalculateLumpSum();
+            ApplyDesign();
             UpdateProductEmptyState();
+            _ = LoadProductsAsync(string.Empty, CancellationToken.None);
+        }
+
+        private void ApplyDesign()
+        {
+            textBox1.AccessibleName = "Search products by name";
+            iconButton2.AccessibleName = "Refresh products";
+            dataGridView1.AccessibleName = "Products";
         }
 
         private void DataGridView1_CellFormatting(object? sender, DataGridViewCellFormattingEventArgs e)
@@ -57,29 +68,90 @@ namespace WinFormsApp2
         }
 
         /// <summary>
-        /// Loads all products into the grid.
-        /// Original column mapping: dr[0]=id, dr[1]=name, dr[2]=qty, dr[4]=retail
+        /// Debounces search input by 300 ms and starts a cancellable load (BUG-022).
         /// </summary>
-        private void LoadAllData()
+        private void ScheduleLoad(string searchText)
         {
+            _loadCts?.Cancel();
+            var cts = new CancellationTokenSource();
+            _loadCts = cts;
+            _ = DebouncedLoadAsync(searchText, cts.Token);
+        }
+
+        private async Task DebouncedLoadAsync(string searchText, CancellationToken token)
+        {
+            try
+            {
+                if (searchText.Length > 0)
+                    await Task.Delay(300, token);
+                await LoadProductsAsync(searchText, token);
+            }
+            catch (OperationCanceledException)
+            {
+                // Superseded by newer input or refresh.
+            }
+        }
+
+        /// <summary>
+        /// Loads products (and their retail/cost totals) with ToListAsync.
+        /// Search box is disabled while loading; stale results are ignored.
+        /// </summary>
+        private async Task LoadProductsAsync(string searchText, CancellationToken token)
+        {
+            int version = ++_loadVersion;
+            Cursor = Cursors.WaitCursor;
+            UseWaitCursor = true;
+            textBox1.Enabled = false;
+
             try
             {
                 using var ctx = DatabaseService.CreateContext();
 
-                var products = ctx.Products
+                var query = ctx.Products.AsNoTracking();
+                if (!string.IsNullOrEmpty(searchText))
+                    query = query.Where(p => p.Name.Contains(searchText));
+
+                var products = await query
                     .OrderBy(p => p.Name)
-                    .Select(p => new { p.Id, p.Name, p.Qty, p.Retail })
-                    .ToList();
+                    .Select(p => new { p.Id, p.Name, p.Qty, p.Retail, p.Price })
+                    .ToListAsync(token);
+
+                if (IsDisposed || token.IsCancellationRequested || version != _loadVersion) return;
 
                 dataGridView1.Rows.Clear();
+                decimal totalRetail = 0m, totalCost = 0m;
                 foreach (var p in products)
+                {
                     dataGridView1.Rows.Add(p.Id.ToString(), p.Name, p.Qty.ToString(), p.Retail.ToString());
+                    totalRetail += p.Retail * p.Qty;
+                    totalCost += p.Price * p.Qty;
+                }
+
+                textBox2.Text = totalRetail.ToString("0.00");
+                textBox3.Text = totalCost.ToString("0.00");
+                UpdateProductEmptyState();
+            }
+            catch (OperationCanceledException)
+            {
+                // A newer load replaced this one.
             }
             catch (Exception ex)
             {
-                string errorId = AppLog.Error("Loading products failed", ex);
-                MessageBox.Show($"Could not load products.\n\nError ID: {errorId}", "Error",
-                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+                if (!IsDisposed && version == _loadVersion)
+                {
+                    string errorId = AppLog.Error("Loading products failed", ex);
+                    MessageBox.Show($"Could not load products.\n\nError ID: {errorId}", "Error",
+                        MessageBoxButtons.OK, MessageBoxIcon.Error);
+                }
+            }
+            finally
+            {
+                if (!IsDisposed && version == _loadVersion)
+                {
+                    Cursor = Cursors.Default;
+                    UseWaitCursor = false;
+                    textBox1.Enabled = true;
+                }
             }
         }
 
@@ -88,44 +160,11 @@ namespace WinFormsApp2
         private void iconButton1_TextChanged(object sender, EventArgs e) { }
 
         /// <summary>
-        /// Filters products by name as the user types.
+        /// Filters products by name as the user types (debounced 300 ms).
         /// </summary>
         private void textBox1_TextChanged(object sender, EventArgs e)
         {
-            string searchText = textBox1.Text.Trim();
-
-            if (string.IsNullOrEmpty(searchText))
-            {
-                LoadAllData();
-                CalculateLumpSum();
-                UpdateProductEmptyState();
-                return;
-            }
-
-            try
-            {
-                using var ctx = DatabaseService.CreateContext();
-
-                var products = ctx.Products
-                    .Where(p => p.Name.Contains(searchText))
-                    .OrderBy(p => p.Name)
-                    .Select(p => new { p.Id, p.Name, p.Qty, p.Retail })
-                    .ToList();
-
-                dataGridView1.Rows.Clear();
-
-                foreach (var p in products)
-                    dataGridView1.Rows.Add(p.Id.ToString(), p.Name, p.Qty.ToString(), p.Retail.ToString());
-
-                CalculateLumpSum();
-                UpdateProductEmptyState();
-            }
-            catch (Exception ex)
-            {
-                string errorId = AppLog.Error("Searching products failed", ex);
-                MessageBox.Show($"Could not search products.\n\nError ID: {errorId}", "Error",
-                    MessageBoxButtons.OK, MessageBoxIcon.Error);
-            }
+            ScheduleLoad(textBox1.Text.Trim());
         }
 
         private void dataGridView1_CellContentClick(object sender, DataGridViewCellEventArgs e) { }
@@ -134,50 +173,11 @@ namespace WinFormsApp2
 
         private void iconButton2_Click(object sender, EventArgs e) { }
 
-        /// <summary>
-        /// Calculates total retail value (qty × retail) and total cost value (qty × price)
-        /// for all currently displayed products.
-        /// </summary>
-        private void CalculateLumpSum()
-        {
-            string searchText = textBox1.Text.Trim();
-
-            try
-            {
-                using var ctx = DatabaseService.CreateContext();
-
-                // Match whatever filter is active in the grid
-                var query = ctx.Products.AsQueryable();
-                if (!string.IsNullOrEmpty(searchText))
-                    query = query.Where(p => p.Name.Contains(searchText));
-
-                var data = query.Select(p => new { p.Qty, p.Price, p.Retail }).ToList();
-
-                decimal totalRetail = 0m, totalCost = 0m;
-                foreach (var p in data)
-                {
-                    totalRetail += p.Retail * p.Qty;
-                    totalCost += p.Price * p.Qty;
-                }
-
-                textBox2.Text = totalRetail.ToString("0.00");
-                textBox3.Text = totalCost.ToString("0.00");
-            }
-            catch (Exception ex)
-            {
-                string errorId = AppLog.Error("Calculating product totals failed", ex);
-                MessageBox.Show($"Could not calculate totals.\n\nError ID: {errorId}", "Error",
-                    MessageBoxButtons.OK, MessageBoxIcon.Error);
-            }
-        }
-
         private void label3_Click(object sender, EventArgs e) { }
 
         private void iconButton2_Click_1(object sender, EventArgs e)
         {
-            LoadAllData();
-            CalculateLumpSum();
-            UpdateProductEmptyState();
+            ScheduleLoad(textBox1.Text.Trim());
         }
     }
 }

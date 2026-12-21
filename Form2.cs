@@ -11,6 +11,7 @@ namespace WinFormsApp2
     public partial class Form2 : Form
     {
         bool isPasswordVisible = false;
+        private readonly ErrorProvider _errors;
 
         public Form2()
         {
@@ -22,10 +23,25 @@ namespace WinFormsApp2
             Theme.StylePrimaryButton(button2);
             Theme.StyleLinkButton(button1);
 
+            _errors = ValidationUi.CreateProvider(this);
+            _errors.ContainerControl = this;
+            ValidationUi.ClearOnEdit(_errors, textBox1Host, textBox1);
+            ValidationUi.ClearOnEdit(_errors, textBox2Host, textBox2);
+            ApplyDesign();
+
             panelRight.Resize += (s, e) => CenterCard();
             panelLeft.Resize += (s, e) => CenterBrand();
             CenterCard();
             CenterBrand();
+        }
+
+        private void ApplyDesign()
+        {
+            textBox1.AccessibleName = "Username";
+            textBox2.AccessibleName = "Password";
+            iconPictureBox1.AccessibleName = "Show or hide password";
+            button2.AccessibleName = "Create account";
+            button1.AccessibleName = "Back to sign in";
         }
 
         private void CenterCard()
@@ -60,20 +76,6 @@ namespace WinFormsApp2
             this.Hide();
         }
 
-        private void Form2_FormClosing(object sender, FormClosingEventArgs e)
-        {
-            var result = MessageBox.Show("Are you sure you want to exit the application?",
-                "Exit Confirmation", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
-            if (result == DialogResult.No)
-            {
-                e.Cancel = true;
-            }
-            else
-            {
-                Application.Exit();
-            }
-        }
-
         private void pictureBox2_Click(object sender, EventArgs e) { }
 
         /// <summary>
@@ -83,21 +85,30 @@ namespace WinFormsApp2
         {
             try
             {
-                if (string.IsNullOrWhiteSpace(textBox1.Text) || string.IsNullOrWhiteSpace(textBox2.Text))
+                _errors.Clear();
+                if (string.IsNullOrWhiteSpace(textBox1.Text))
                 {
-                    MessageBox.Show("Please fill all the fields");
+                    _errors.SetError(textBox1Host, "Username is required.");
+                    textBox1.Focus();
                     return;
                 }
-                else if (!Regex.IsMatch(textBox1.Text, @"^[a-zA-Z]+$"))
+                if (string.IsNullOrWhiteSpace(textBox2.Text))
                 {
-                    MessageBox.Show("Username must be in alphabets");
+                    _errors.SetError(textBox2Host, "Password is required.");
+                    textBox2.Focus();
                     return;
                 }
-                else if (!Regex.IsMatch(textBox2.Text.Trim(), @"^(?=[a-zA-Z])(?=.*\d)(?=.*[@#$%^&*]).{6,}$"))
+                if (!Regex.IsMatch(textBox1.Text, @"^[a-zA-Z]+$"))
                 {
-                    MessageBox.Show(
-                        "Password must start with an alphabet, include at least one number and one special character, and be at least 6 characters long.",
-                        "Invalid Password", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    _errors.SetError(textBox1Host, "Username must be in alphabets");
+                    textBox1.Focus();
+                    return;
+                }
+                if (!Regex.IsMatch(textBox2.Text.Trim(), @"^(?=[a-zA-Z])(?=.*\d)(?=.*[@#$%^&*]).{6,}$"))
+                {
+                    _errors.SetError(textBox2Host,
+                        "Password must start with an alphabet, include at least one number and one special character, and be at least 6 characters long.");
+                    textBox2.Focus();
                     return;
                 }
 

@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using WinFormsApp2.Data;
 using WinFormsApp2.Models;
 using WinFormsApp2.Services;
@@ -8,6 +9,9 @@ namespace WinFormsApp2
 {
     public partial class Ledger : UserControl
     {
+        private CancellationTokenSource? _loadCts;
+        private int _loadVersion;
+
         public Ledger()
         {
             InitializeComponent();
@@ -21,8 +25,16 @@ namespace WinFormsApp2
             dataGridView1.RowsAdded += (s, e) => UpdateLedgerEmptyState();
             dataGridView1.RowsRemoved += (s, e) => UpdateLedgerEmptyState();
 
-            LoadInvoices(string.Empty);
+            ApplyDesign();
             UpdateLedgerEmptyState();
+            _ = LoadInvoicesAsync(string.Empty, CancellationToken.None);
+        }
+
+        private void ApplyDesign()
+        {
+            textBox1.AccessibleName = "Search ledger by customer name";
+            iconButton1.AccessibleName = "Clear search";
+            dataGridView1.AccessibleName = "Ledger";
         }
 
         private void UpdateLedgerEmptyState()
@@ -49,28 +61,55 @@ namespace WinFormsApp2
 
         private void textBox1_TextChanged(object sender, EventArgs e)
         {
-            LoadInvoices(textBox1.Text.Trim());
+            ScheduleLoad(textBox1.Text.Trim());
         }
 
         /// <summary>
-        /// Loads invoices, optionally filtered by customer name prefix.
-        /// Replaces the original raw-SQL interpolation pattern (SQL injection risk).
-        /// Grid column mapping: [0]=customer_name, [1]=id, [2]=sale, [3]=receive, [4]=credit
+        /// Debounces search input by 300 ms and starts a cancellable load (BUG-022).
         /// </summary>
-        private void LoadInvoices(string customerFilter)
+        private void ScheduleLoad(string searchText)
+        {
+            _loadCts?.Cancel();
+            var cts = new CancellationTokenSource();
+            _loadCts = cts;
+            _ = DebouncedLoadAsync(searchText, cts.Token);
+        }
+
+        private async Task DebouncedLoadAsync(string searchText, CancellationToken token)
         {
             try
             {
-                dataGridView1.Rows.Clear();
+                if (searchText.Length > 0)
+                    await Task.Delay(300, token);
+                await LoadInvoicesAsync(searchText, token);
+            }
+            catch (OperationCanceledException)
+            {
+                // Superseded by newer input or refresh.
+            }
+        }
 
+        /// <summary>
+        /// Loads invoices with ToListAsync, optionally filtered by customer name prefix.
+        /// Grid column mapping: [0]=customer_name, [1]=id, [2]=sale, [3]=receive, [4]=credit.
+        /// Search box is disabled while loading; stale results are ignored.
+        /// </summary>
+        private async Task LoadInvoicesAsync(string customerFilter, CancellationToken token)
+        {
+            int version = ++_loadVersion;
+            Cursor = Cursors.WaitCursor;
+            UseWaitCursor = true;
+            textBox1.Enabled = false;
+
+            try
+            {
                 using var ctx = DatabaseService.CreateContext();
 
-                var query = ctx.Invoices.AsQueryable();
-
+                var query = ctx.Invoices.AsNoTracking();
                 if (!string.IsNullOrEmpty(customerFilter))
                     query = query.Where(i => i.CustomerName.StartsWith(customerFilter));
 
-                var invoices = query
+                var invoices = await query
                     .OrderByDescending(i => i.Date)
                     .Select(i => new
                     {
@@ -80,8 +119,11 @@ namespace WinFormsApp2
                         i.Receive,
                         i.Credit
                     })
-                    .ToList();
+                    .ToListAsync(token);
 
+                if (IsDisposed || token.IsCancellationRequested || version != _loadVersion) return;
+
+                dataGridView1.Rows.Clear();
                 foreach (var inv in invoices)
                 {
                     dataGridView1.Rows.Add(
@@ -96,11 +138,27 @@ namespace WinFormsApp2
                 Calculate();
                 UpdateLedgerEmptyState();
             }
+            catch (OperationCanceledException)
+            {
+                // A newer load replaced this one.
+            }
             catch (Exception ex)
             {
-                string errorId = AppLog.Error("Loading ledger failed", ex);
-                MessageBox.Show($"Could not load the ledger.\n\nError ID: {errorId}", "Error",
-                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+                if (!IsDisposed && version == _loadVersion)
+                {
+                    string errorId = AppLog.Error("Loading ledger failed", ex);
+                    MessageBox.Show($"Could not load the ledger.\n\nError ID: {errorId}", "Error",
+                        MessageBoxButtons.OK, MessageBoxIcon.Error);
+                }
+            }
+            finally
+            {
+                if (!IsDisposed && version == _loadVersion)
+                {
+                    Cursor = Cursors.Default;
+                    UseWaitCursor = false;
+                    textBox1.Enabled = true;
+                }
             }
         }
 
@@ -126,8 +184,10 @@ namespace WinFormsApp2
 
         private void iconButton1_Click(object sender, EventArgs e)
         {
-            textBox1.Clear();
-            LoadInvoices(string.Empty);
+            if (textBox1.Text.Length > 0)
+                textBox1.Clear(); // TextChanged schedules the reload
+            else
+                ScheduleLoad(string.Empty);
         }
     }
 }

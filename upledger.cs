@@ -9,6 +9,7 @@ namespace WinFormsApp2
     public partial class upledger : UserControl
     {
         private bool _isSaving = false;
+        private readonly ErrorProvider _errors;
 
         public upledger()
         {
@@ -17,6 +18,11 @@ namespace WinFormsApp2
             Theme.ApplyPage(this);
             Theme.StylePrimaryButton(iconButton1);
             Theme.StyleSecondaryButton(iconButton2);
+
+            _errors = ValidationUi.CreateProvider(this);
+            ValidationUi.ClearOnSelect(_errors, comboBox1Host, comboBox1);
+            ValidationUi.ClearOnEdit(_errors, textBox2Host, textBox2);
+            ApplyDesign();
 
             panelOutstanding.Resize += (s, e) => Theme.ApplyRoundedRegion(panelOutstanding, Theme.CardRadius);
             Theme.ApplyRoundedRegion(panelOutstanding, Theme.CardRadius);
@@ -29,10 +35,6 @@ namespace WinFormsApp2
             textBox2.PlaceholderText = "Enter amount received";
             textBox2.Text = "0";
 
-            comboBox1.TabIndex = 1;
-            textBox2.TabIndex = 2;
-            iconButton1.TabIndex = 3;
-            iconButton2.TabIndex = 4;
             textBox1.TabStop = false; // readonly
 
             panel1.Resize += (s, e) => CenterCard();
@@ -43,6 +45,21 @@ namespace WinFormsApp2
             comboBox1.AutoCompleteSource = AutoCompleteSource.ListItems;
             if (comboBox1.Items.Count > 0)
                 comboBox1.SelectedIndex = 0;
+        }
+
+        private void ApplyDesign()
+        {
+            comboBox1.AccessibleName = "Customer";
+            iconButton2.AccessibleName = "Reload customers";
+            textBox2.AccessibleName = "Amount received";
+            iconButton1.AccessibleName = "Save payment";
+            textBox1.AccessibleName = "Outstanding credit";
+
+            // Tab order follows the visual order: customer, reload, amount, save
+            comboBox1.TabIndex = 0;
+            iconButton2.TabIndex = 1;
+            textBox2.TabIndex = 2;
+            iconButton1.TabIndex = 3;
         }
 
         private void CenterCard()
@@ -91,24 +108,26 @@ namespace WinFormsApp2
         {
             if (_isSaving) return;
 
+            _errors.Clear();
+
             if (comboBox1.SelectedItem is null)
             {
-                MessageBox.Show("Please select a customer.", "Validation Error",
-                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                _errors.SetError(comboBox1Host, "Please select a customer.");
+                comboBox1.Focus();
                 return;
             }
 
             if (string.IsNullOrWhiteSpace(textBox2.Text))
             {
-                MessageBox.Show("Please enter the amount to be received", "Validation Error",
-                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                _errors.SetError(textBox2Host, "Please enter the amount to be received");
+                textBox2.Focus();
                 return;
             }
 
             if (!decimal.TryParse(textBox2.Text.Trim(), out decimal amount))
             {
-                MessageBox.Show("Payment amount must be a number.", "Validation Error",
-                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                _errors.SetError(textBox2Host, "Payment amount must be a number.");
+                textBox2.Focus();
                 return;
             }
 

@@ -7,11 +7,20 @@ namespace WinFormsApp2
 {
     public partial class stock : UserControl
     {
+        private readonly ErrorProvider _errors;
+
         public stock()
         {
             InitializeComponent();
             Theme.ApplyPage(this);
             Theme.StylePrimaryButton(iconButton1);
+
+            _errors = ValidationUi.CreateProvider(this);
+            ValidationUi.ClearOnSelect(_errors, comboBox1Host, comboBox1);
+            ValidationUi.ClearOnEdit(_errors, textBox2Host, textBox2);
+            ValidationUi.ClearOnEdit(_errors, textBox3Host, textBox3);
+            ValidationUi.ClearOnEdit(_errors, textBox1Host, textBox1);
+            ApplyDesign();
 
             ToolTip toolTip = new ToolTip();
             toolTip.SetToolTip(iconButton1, "Update Stock Details");
@@ -24,12 +33,6 @@ namespace WinFormsApp2
             textBox3.Text = "0";
             textBox1.Text = "0";
 
-            comboBox1.TabIndex = 1;
-            textBox2.TabIndex = 2;
-            textBox3.TabIndex = 3;
-            textBox1.TabIndex = 4;
-            iconButton1.TabIndex = 5;
-
             panel1.Resize += (s, e) => CenterCard();
             CenterCard();
 
@@ -38,6 +41,22 @@ namespace WinFormsApp2
             comboBox1.AutoCompleteSource = AutoCompleteSource.ListItems;
             if (comboBox1.Items.Count > 0)
                 comboBox1.SelectedIndex = 0;
+        }
+
+        private void ApplyDesign()
+        {
+            comboBox1.AccessibleName = "Select product";
+            textBox2.AccessibleName = "New quantity";
+            textBox3.AccessibleName = "New purchase price";
+            textBox1.AccessibleName = "New retail price";
+            iconButton1.AccessibleName = "Update stock";
+
+            // Tab order follows the visual order
+            comboBox1.TabIndex = 0;
+            textBox2.TabIndex = 1;
+            textBox3.TabIndex = 2;
+            textBox1.TabIndex = 3;
+            iconButton1.TabIndex = 4;
         }
 
         private void CenterCard()
@@ -74,29 +93,31 @@ namespace WinFormsApp2
         /// </summary>
         private void iconButton1_Click(object sender, EventArgs e)
         {
+            _errors.Clear();
+
             if (comboBox1.SelectedItem is null)
             {
-                MessageBox.Show("Please select a product.", "Validation Error",
-                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                _errors.SetError(comboBox1Host, "Please select a product.");
+                comboBox1.Focus();
                 return;
             }
 
             if (!int.TryParse(textBox2.Text.Trim(), out int qty) || qty < 0)
             {
-                MessageBox.Show("Quantity must be a whole number of 0 or more.", "Validation Error",
-                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                _errors.SetError(textBox2Host, "Quantity must be a whole number of 0 or more.");
+                textBox2.Focus();
                 return;
             }
             if (!decimal.TryParse(textBox3.Text.Trim(), out decimal costPrice) || costPrice < 0)
             {
-                MessageBox.Show("Purchase Price must be a number of 0 or more.", "Validation Error",
-                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                _errors.SetError(textBox3Host, "Purchase Price must be a number of 0 or more.");
+                textBox3.Focus();
                 return;
             }
             if (!decimal.TryParse(textBox1.Text.Trim(), out decimal retailPrice) || retailPrice < 0)
             {
-                MessageBox.Show("Retail Price must be a number of 0 or more.", "Validation Error",
-                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                _errors.SetError(textBox1Host, "Retail Price must be a number of 0 or more.");
+                textBox1.Focus();
                 return;
             }
 

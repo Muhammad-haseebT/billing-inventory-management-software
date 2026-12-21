@@ -12,6 +12,7 @@ namespace WinFormsApp2
         private Panel leftBorderBtn;
         private System.Windows.Forms.Timer? _clockTimer;
         private string _currentPage = "Dashboard";
+        private bool _loggingOut;
         // currentChildForm removed — navigation uses BringToFront() instead
 
         public Form3()
@@ -34,6 +35,10 @@ namespace WinFormsApp2
             this.DoubleBuffered = true;
             this.MaximizedBounds = Screen.FromHandle(this.Handle).WorkingArea;
 
+            // BUG-020: confirm on the shell only. Logout closes without the prompt.
+            this.FormClosing += Form3_FormClosing;
+            ApplyDesign();
+
             // Rounded username chip in the top bar
             panelUserChip.Resize += (s, e) => Theme.ApplyRoundedRegion(panelUserChip, 17);
             Theme.ApplyRoundedRegion(panelUserChip, 17);
@@ -44,6 +49,20 @@ namespace WinFormsApp2
             panel1.Resize += (s, e) => PositionLeftBar();
             panelNavWrap.Resize += (s, e) => PositionLeftBar();
             panelNavWrap.Scroll += (s, e) => PositionLeftBar();
+        }
+
+        private void ApplyDesign()
+        {
+            iconButton1.AccessibleName = "Dashboard";
+            iconButton4.AccessibleName = "Sell";
+            iconButton3.AccessibleName = "Invoices";
+            iconButton2.AccessibleName = "Products";
+            iconButton5.AccessibleName = "Add Product";
+            iconButton6.AccessibleName = "Stock";
+            iconButton7.AccessibleName = "Ledger";
+            iconButton9.AccessibleName = "Customer Ledger";
+            iconButton8.AccessibleName = "Update Ledger";
+            iconButton10.AccessibleName = "Logout";
         }
 
         private struct RGBColors
@@ -157,8 +176,10 @@ namespace WinFormsApp2
             this.WindowState = FormWindowState.Minimized;
         }
 
-        private void Form3_FormClosing(object sender, FormClosingEventArgs e)
+        private void Form3_FormClosing(object? sender, FormClosingEventArgs e)
         {
+            if (_loggingOut) return; // logout closes the shell without the exit prompt
+
             DialogResult result = MessageBox.Show(
                 "Are you sure you want to exit?",
                 "Exit Confirmation",
@@ -224,6 +245,14 @@ namespace WinFormsApp2
                     e.Handled = true;
                 }
             }
+            else if (e.KeyCode == Keys.Escape)
+            {
+                if (_currentPage == "Sell")
+                {
+                    sell1.ClearInputRow();
+                    e.Handled = true;
+                }
+            }
         }
 
         private void panelTop_Paint(object sender, PaintEventArgs e)
@@ -267,9 +296,14 @@ namespace WinFormsApp2
         private void iconButton10_Click(object sender, EventArgs e)
         {
             ActivateButton(sender, RGBColors.color5);
-            Form1 form1 = new Form1();
-            form1.Show();
-            this.Hide();
+
+            // BUG-011: show the existing hidden login form and close this shell.
+            // No second hidden main form is created.
+            _loggingOut = true;
+            Form1 login = Form1.f is null || Form1.f.IsDisposed ? new Form1() : Form1.f;
+            login.Show();
+            login.Activate();
+            this.Close();
         }
     }
 }

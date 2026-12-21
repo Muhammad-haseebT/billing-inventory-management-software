@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using WinFormsApp2.Data;
 using WinFormsApp2.Models;
 using WinFormsApp2.Services;
@@ -8,6 +9,9 @@ namespace WinFormsApp2
 {
     public partial class Invoice : UserControl
     {
+        private CancellationTokenSource? _loadCts;
+        private int _loadVersion;
+
         public Invoice()
         {
             InitializeComponent();
@@ -25,8 +29,16 @@ namespace WinFormsApp2
             dataGridView1.RowsAdded += (s, e) => UpdateInvoiceEmptyState();
             dataGridView1.RowsRemoved += (s, e) => UpdateInvoiceEmptyState();
 
-            LoadAllData();
+            ApplyDesign();
             UpdateInvoiceEmptyState();
+            _ = LoadInvoicesAsync(string.Empty, CancellationToken.None);
+        }
+
+        private void ApplyDesign()
+        {
+            textBox1.AccessibleName = "Search invoices by customer name";
+            iconButton1.AccessibleName = "Refresh invoices";
+            dataGridView1.AccessibleName = "Invoices";
         }
 
         private void UpdateInvoiceEmptyState()
@@ -67,21 +79,55 @@ namespace WinFormsApp2
         }
 
         /// <summary>
-        /// Loads all invoices into the grid.
-        /// Original dr index mapping:
-        ///   dr[0]=id, dr[1]=customer_name, dr[2]=invoice_path, dr[3]=date,
-        ///   dr[4]=sale, dr[5]=profit, (dr[6]=loss skipped), dr[7]=purchase,
-        ///   dr[8]=receive, dr[9]=credit
+        /// Debounces search input by 300 ms and starts a cancellable load (BUG-022).
         /// </summary>
-        private void LoadAllData()
+        private void ScheduleLoad(string searchText)
         {
+            _loadCts?.Cancel();
+            var cts = new CancellationTokenSource();
+            _loadCts = cts;
+            _ = DebouncedLoadAsync(searchText, cts.Token);
+        }
+
+        private async Task DebouncedLoadAsync(string searchText, CancellationToken token)
+        {
+            try
+            {
+                if (searchText.Length > 0)
+                    await Task.Delay(300, token);
+                await LoadInvoicesAsync(searchText, token);
+            }
+            catch (OperationCanceledException)
+            {
+                // Superseded by newer input or refresh.
+            }
+        }
+
+        /// <summary>
+        /// Loads invoices with ToListAsync, optionally filtered by customer name.
+        /// Grid mapping: id, customer, path, date, sale, purchase, profit, receive, credit.
+        /// Search box is disabled while loading; stale results are ignored.
+        /// </summary>
+        private async Task LoadInvoicesAsync(string searchText, CancellationToken token)
+        {
+            int version = ++_loadVersion;
+            Cursor = Cursors.WaitCursor;
+            UseWaitCursor = true;
+            textBox1.Enabled = false;
+
             try
             {
                 using var ctx = DatabaseService.CreateContext();
 
-                var invoices = ctx.Invoices
+                var query = ctx.Invoices.AsNoTracking();
+                if (!string.IsNullOrEmpty(searchText))
+                    query = query.Where(i => i.CustomerName.Contains(searchText));
+
+                var invoices = await query
                     .OrderByDescending(i => i.Date)
-                    .ToList();
+                    .ToListAsync(token);
+
+                if (IsDisposed || token.IsCancellationRequested || version != _loadVersion) return;
 
                 dataGridView1.Rows.Clear();
                 foreach (var inv in invoices)
@@ -98,12 +144,30 @@ namespace WinFormsApp2
                         inv.Credit.ToString()
                     );
                 }
+
+                UpdateInvoiceEmptyState();
+            }
+            catch (OperationCanceledException)
+            {
+                // A newer load replaced this one.
             }
             catch (Exception ex)
             {
-                string errorId = AppLog.Error("Loading invoices failed", ex);
-                MessageBox.Show($"Could not load invoices.\n\nError ID: {errorId}", "Error",
-                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+                if (!IsDisposed && version == _loadVersion)
+                {
+                    string errorId = AppLog.Error("Loading invoices failed", ex);
+                    MessageBox.Show($"Could not load invoices.\n\nError ID: {errorId}", "Error",
+                        MessageBoxButtons.OK, MessageBoxIcon.Error);
+                }
+            }
+            finally
+            {
+                if (!IsDisposed && version == _loadVersion)
+                {
+                    Cursor = Cursors.Default;
+                    UseWaitCursor = false;
+                    textBox1.Enabled = true;
+                }
             }
         }
 
@@ -156,59 +220,17 @@ namespace WinFormsApp2
         }
 
         /// <summary>
-        /// Filters invoices by customer name using safe LINQ .Contains().
-        /// Fixes the original raw string-concatenation SQL injection.
+        /// Filters invoices by customer name using a parameterised LINQ .Contains().
+        /// Debounced 300 ms; queries run async (BUG-022).
         /// </summary>
         private void textBox1_TextChanged_1(object sender, EventArgs e)
         {
-            try
-            {
-                if (string.IsNullOrWhiteSpace(textBox1.Text))
-                {
-                    LoadAllData();
-                    UpdateInvoiceEmptyState();
-                    return;
-                }
-
-                string search = textBox1.Text.Trim();
-
-                using var ctx = DatabaseService.CreateContext();
-
-                var invoices = ctx.Invoices
-                    .Where(i => i.CustomerName.Contains(search))
-                    .OrderByDescending(i => i.Date)
-                    .ToList();
-
-                dataGridView1.Rows.Clear();
-                foreach (var inv in invoices)
-                {
-                    dataGridView1.Rows.Add(
-                        inv.Id.ToString(),
-                        inv.CustomerName,
-                        inv.InvoicePath,
-                        inv.Date.ToString(),
-                        inv.Sale.ToString(),
-                        inv.Purchase.ToString(),
-                        inv.Profit.ToString(),
-                        inv.Receive.ToString(),
-                        inv.Credit.ToString()
-                    );
-                }
-
-                UpdateInvoiceEmptyState();
-            }
-            catch (Exception ex)
-            {
-                string errorId = AppLog.Error("Searching invoices failed", ex);
-                MessageBox.Show($"Could not search invoices.\n\nError ID: {errorId}", "Error",
-                    MessageBoxButtons.OK, MessageBoxIcon.Error);
-            }
+            ScheduleLoad(textBox1.Text.Trim());
         }
 
         private void iconButton1_Click(object sender, EventArgs e)
         {
-            LoadAllData();
-            UpdateInvoiceEmptyState();
+            ScheduleLoad(string.Empty);
         }
 
         private void panel1_Paint(object sender, PaintEventArgs e) { }

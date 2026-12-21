@@ -10,6 +10,8 @@ namespace WinFormsApp2
     public partial class UserControl1 : UserControl
     {
         private bool _loadedOnce;
+        private CancellationTokenSource? _loadCts;
+        private int _loadVersion;
 
         public UserControl1()
         {
@@ -22,12 +24,20 @@ namespace WinFormsApp2
             Theme.StyleSecondaryButton(btnRefreshDashboard);
             emptyStateRecent.Icon = FontAwesome.Sharp.IconChar.FileInvoice;
             emptyStateTop.Icon = FontAwesome.Sharp.IconChar.Tag;
+            ApplyDesign();
+        }
+
+        private void ApplyDesign()
+        {
+            btnRefreshDashboard.AccessibleName = "Refresh dashboard";
+            gridRecentInvoices.AccessibleName = "Recent invoices";
+            gridTopProducts.AccessibleName = "Top products";
         }
 
         /// <summary>Called when the host switches to the dashboard screen.</summary>
         public void NotifyShown()
         {
-            LoadDashboard();
+            _ = LoadDashboardAsync();
         }
 
         private void UserControl1_Load(object sender, EventArgs e)
@@ -50,8 +60,8 @@ namespace WinFormsApp2
 
                 labelSub.Text = DateTime.Today.ToString("dddd, dd MMMM yyyy");
 
-                LoadDashboard();
                 _loadedOnce = true;
+                _ = LoadDashboardAsync();
             }
         }
 
@@ -59,21 +69,30 @@ namespace WinFormsApp2
         {
             base.OnVisibleChanged(e);
             if (Visible && _loadedOnce && !DesignMode)
-                LoadDashboard();
+                _ = LoadDashboardAsync();
         }
 
         private void btnRefreshDashboard_Click(object sender, EventArgs e)
         {
-            LoadDashboard();
+            _ = LoadDashboardAsync();
         }
 
-        private void LoadDashboard()
+        private async Task LoadDashboardAsync()
         {
+            _loadCts?.Cancel();
+            var cts = new CancellationTokenSource();
+            _loadCts = cts;
+            CancellationToken token = cts.Token;
+            int version = ++_loadVersion;
+
             labelDashboardError.Visible = false;
+            Cursor = Cursors.WaitCursor;
+            UseWaitCursor = true;
 
             try
             {
-                DashboardData data = DashboardService.Load();
+                DashboardData data = await DashboardService.LoadAsync(token);
+                if (IsDisposed || token.IsCancellationRequested || version != _loadVersion) return;
 
                 labelTodaySales.Text = Theme.Money(data.TodaySales);
                 labelOutstandingCredit.Text = Theme.Money(data.TotalOutstandingCredit);
@@ -114,10 +133,25 @@ namespace WinFormsApp2
                 }
                 emptyStateTop.UpdateState(gridTopProducts, "No sales in the last 30 days");
             }
+            catch (OperationCanceledException)
+            {
+                // A newer load replaced this one.
+            }
             catch
             {
-                labelDashboardError.Text = "Could not load dashboard data.";
-                labelDashboardError.Visible = true;
+                if (!IsDisposed && version == _loadVersion)
+                {
+                    labelDashboardError.Text = "Could not load dashboard data.";
+                    labelDashboardError.Visible = true;
+                }
+            }
+            finally
+            {
+                if (!IsDisposed && version == _loadVersion)
+                {
+                    Cursor = Cursors.Default;
+                    UseWaitCursor = false;
+                }
             }
         }
 

@@ -1,4 +1,5 @@
 using FontAwesome.Sharp;
+using Microsoft.EntityFrameworkCore;
 using WinFormsApp2.Data;
 using WinFormsApp2.Services;
 using WinFormsApp2.UI;
@@ -8,6 +9,9 @@ namespace WinFormsApp2
 {
     public partial class overall : UserControl
     {
+        private CancellationTokenSource? _loadCts;
+        private int _loadVersion;
+
         public overall()
         {
             InitializeComponent();
@@ -21,8 +25,16 @@ namespace WinFormsApp2
             dataGridView1.RowsAdded += (s, e) => UpdateCustomerEmptyState();
             dataGridView1.RowsRemoved += (s, e) => UpdateCustomerEmptyState();
 
-            LoadAllData(string.Empty);
+            ApplyDesign();
             UpdateCustomerEmptyState();
+            _ = LoadAllDataAsync(string.Empty, CancellationToken.None);
+        }
+
+        private void ApplyDesign()
+        {
+            textBox1.AccessibleName = "Search customers by name";
+            iconButton2.AccessibleName = "Reload customers";
+            dataGridView1.AccessibleName = "Customer ledger";
         }
 
         private void UpdateCustomerEmptyState()
@@ -47,26 +59,62 @@ namespace WinFormsApp2
             }
         }
 
-        /// <summary>
-        /// Loads customers, optionally filtered by name prefix.
-        /// Fixes the original raw SQL string-interpolation injection risk.
-        /// Grid column mapping: [0]=cname, [1]=credit, [2]=recieved
-        /// </summary>
-        private void LoadAllData(string nameFilter)
+        private void textBox1_TextChanged(object sender, EventArgs e)
         {
+            ScheduleLoad(textBox1.Text.Trim());
+        }
+
+        /// <summary>
+        /// Debounces search input by 300 ms and starts a cancellable load (BUG-022).
+        /// </summary>
+        private void ScheduleLoad(string searchText)
+        {
+            _loadCts?.Cancel();
+            var cts = new CancellationTokenSource();
+            _loadCts = cts;
+            _ = DebouncedLoadAsync(searchText, cts.Token);
+        }
+
+        private async Task DebouncedLoadAsync(string searchText, CancellationToken token)
+        {
+            try
+            {
+                if (searchText.Length > 0)
+                    await Task.Delay(300, token);
+                await LoadAllDataAsync(searchText, token);
+            }
+            catch (OperationCanceledException)
+            {
+                // Superseded by newer input or refresh.
+            }
+        }
+
+        /// <summary>
+        /// Loads customers with ToListAsync, optionally filtered by name prefix.
+        /// Grid column mapping: [0]=cname, [1]=credit, [2]=recieved.
+        /// Search box is disabled while loading; stale results are ignored.
+        /// </summary>
+        private async Task LoadAllDataAsync(string nameFilter, CancellationToken token)
+        {
+            int version = ++_loadVersion;
+            Cursor = Cursors.WaitCursor;
+            UseWaitCursor = true;
+            textBox1.Enabled = false;
+
             try
             {
                 using var ctx = DatabaseService.CreateContext();
 
-                var query = ctx.Customers.AsQueryable();
-
+                var query = ctx.Customers.AsNoTracking();
                 if (!string.IsNullOrEmpty(nameFilter))
                     query = query.Where(c => c.Cname.StartsWith(nameFilter));
 
-                var customers = query
+                var customers = await query
                     .OrderBy(c => c.Cname)
                     .Select(c => new { c.Cname, c.Credit, c.Recieved })
-                    .ToList();
+                    .ToListAsync(token);
+
+                if (IsDisposed || token.IsCancellationRequested || version != _loadVersion) return;
 
                 dataGridView1.Rows.Clear();
 
@@ -82,23 +130,36 @@ namespace WinFormsApp2
                 textBox3.Text = totalReceived.ToString("0.00");
                 UpdateCustomerEmptyState();
             }
+            catch (OperationCanceledException)
+            {
+                // A newer load replaced this one.
+            }
             catch (Exception ex)
             {
-                string errorId = AppLog.Error("Loading customer ledger failed", ex);
-                MessageBox.Show($"Could not load the customer ledger.\n\nError ID: {errorId}", "Error",
-                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+                if (!IsDisposed && version == _loadVersion)
+                {
+                    string errorId = AppLog.Error("Loading customer ledger failed", ex);
+                    MessageBox.Show($"Could not load the customer ledger.\n\nError ID: {errorId}", "Error",
+                        MessageBoxButtons.OK, MessageBoxIcon.Error);
+                }
             }
-        }
-
-        private void textBox1_TextChanged(object sender, EventArgs e)
-        {
-            LoadAllData(textBox1.Text.Trim());
+            finally
+            {
+                if (!IsDisposed && version == _loadVersion)
+                {
+                    Cursor = Cursors.Default;
+                    UseWaitCursor = false;
+                    textBox1.Enabled = true;
+                }
+            }
         }
 
         private void iconButton2_Click(object sender, EventArgs e)
         {
-            textBox1.Clear();
-            LoadAllData(string.Empty);
+            if (textBox1.Text.Length > 0)
+                textBox1.Clear(); // TextChanged schedules the reload
+            else
+                ScheduleLoad(string.Empty);
         }
     }
 }

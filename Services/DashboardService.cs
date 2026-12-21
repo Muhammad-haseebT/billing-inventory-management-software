@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using WinFormsApp2.Data;
 
 namespace WinFormsApp2.Services
@@ -53,6 +54,12 @@ namespace WinFormsApp2.Services
 
         public static DashboardData Load()
         {
+            return LoadAsync(CancellationToken.None).GetAwaiter().GetResult();
+        }
+
+        /// <summary>Async read-only load used by the dashboard screen (ToListAsync).</summary>
+        public static async Task<DashboardData> LoadAsync(CancellationToken cancellationToken = default)
+        {
             using var ctx = DatabaseService.CreateContext();
 
             DateTime today = DateTime.Today;
@@ -61,28 +68,31 @@ namespace WinFormsApp2.Services
             DateTime soldSince = today.AddDays(-30);
 
             // Today's sales total and invoice count
-            var todaysInvoices = ctx.Invoices
+            var todaysInvoices = await ctx.Invoices
+                .AsNoTracking()
                 .Where(i => i.Date >= today && i.Date < tomorrow)
                 .Select(i => new { i.Sale })
-                .ToList();
+                .ToListAsync(cancellationToken);
 
             decimal todaySales = 0m;
             foreach (var inv in todaysInvoices)
                 todaySales += inv.Sale;
 
             // Total outstanding credit across customers
-            var customerCredits = ctx.Customers
+            var customerCredits = await ctx.Customers
+                .AsNoTracking()
                 .Select(c => new { c.Credit })
-                .ToList();
+                .ToListAsync(cancellationToken);
 
             decimal outstandingCredit = 0m;
             foreach (var c in customerCredits)
                 outstandingCredit += c.Credit;
 
             // Stock value at retail and at cost, low stock count/list
-            var products = ctx.Products
+            var products = await ctx.Products
+                .AsNoTracking()
                 .Select(p => new { p.Name, p.Qty, p.Price, p.Retail })
-                .ToList();
+                .ToListAsync(cancellationToken);
 
             decimal stockRetail = 0m, stockCost = 0m;
             foreach (var p in products)
@@ -103,12 +113,15 @@ namespace WinFormsApp2.Services
             }
 
             // Last 8 invoices
-            var recentInvoices = ctx.Invoices
+            var recentRows = await ctx.Invoices
+                .AsNoTracking()
                 .OrderByDescending(i => i.Date)
                 .ThenByDescending(i => i.Id)
                 .Select(i => new { i.Id, i.CustomerName, i.Date, i.Sale, i.Credit })
                 .Take(8)
-                .ToList()
+                .ToListAsync(cancellationToken);
+
+            var recentInvoices = recentRows
                 .Select(i => new DashboardInvoiceRow
                 {
                     Id = i.Id,
@@ -120,11 +133,11 @@ namespace WinFormsApp2.Services
                 .ToList();
 
             // Top 5 products by quantity sold in the last 30 days
-            var soldLines = (from d in ctx.InvoiceDetails
-                             join i in ctx.Invoices on d.InvoiceId equals i.Id
-                             where i.Date >= soldSince
-                             select new { d.Pname, d.Qty, d.Tp })
-                            .ToList();
+            var soldLines = await (from d in ctx.InvoiceDetails.AsNoTracking()
+                                   join i in ctx.Invoices.AsNoTracking() on d.InvoiceId equals i.Id
+                                   where i.Date >= soldSince
+                                   select new { d.Pname, d.Qty, d.Tp })
+                                  .ToListAsync(cancellationToken);
 
             var topProducts = soldLines
                 .GroupBy(x => x.Pname)
@@ -140,10 +153,11 @@ namespace WinFormsApp2.Services
                 .ToList();
 
             // Sales per day for the last 7 days
-            var weekInvoices = ctx.Invoices
+            var weekInvoices = await ctx.Invoices
+                .AsNoTracking()
                 .Where(i => i.Date >= weekStart && i.Date < tomorrow)
                 .Select(i => new { i.Date, i.Sale })
-                .ToList();
+                .ToListAsync(cancellationToken);
 
             var dayTotals = new Dictionary<DateTime, decimal>();
             for (int d = 0; d < 7; d++)
