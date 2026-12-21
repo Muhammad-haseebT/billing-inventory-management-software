@@ -2,6 +2,7 @@ using System;
 using System.Drawing;
 using System.Windows.Forms;
 using FontAwesome.Sharp;
+using WinFormsApp2.Config;
 using WinFormsApp2.UI;
 
 namespace WinFormsApp2
@@ -46,6 +47,23 @@ namespace WinFormsApp2
             // BUG-020: confirm on the shell only. Logout closes without the prompt.
             this.FormClosing += Form3_FormClosing;
             ApplyDesign();
+
+            // Settings button (generic store profile)
+            var settingsButton = new Button
+            {
+                Text = "Settings",
+                Dock = DockStyle.Right,
+                Width = 90,
+                FlatStyle = FlatStyle.Flat
+            };
+            settingsButton.Click += (_, _) =>
+            {
+                using var form = new SettingsForm();
+                form.ShowDialog(this);
+                labelBrand.Text = ConfigService.Load().StoreName;
+            };
+            panelTop.Controls.Add(settingsButton);
+            settingsButton.BringToFront();
 
             // Rounded username chip in the top bar
             panelUserChip.Resize += (s, e) => Theme.ApplyRoundedRegion(panelUserChip, 17);
@@ -182,6 +200,7 @@ namespace WinFormsApp2
         {
             // Top bar: logged-in username + live clock (same data source as before)
             labelUser.Text = Form1.f?.tb?.Text ?? "User";
+            labelBrand.Text = ConfigService.Load().StoreName;
             labelClock.Text = DateTime.Now.ToString("ddd, dd MMM yyyy   HH:mm:ss");
 
             _clockTimer = new System.Windows.Forms.Timer { Interval = 1000 };
