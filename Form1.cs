@@ -17,6 +17,8 @@ namespace WinFormsApp2
         {
             InitializeComponent();
             textBox2.PasswordChar = '*';
+            textBox12.MaxLength = 100;
+            textBox2.MaxLength = 200;
             f = this;
             tb = textBox12;
             textBox12.Focus();

@@ -18,6 +18,8 @@ namespace WinFormsApp2
         {
             InitializeComponent();
             textBox2.PasswordChar = '*';
+            textBox1.MaxLength = 100;
+            textBox2.MaxLength = 200;
             textBox1.Focus();
             this.KeyPreview = true;
             this.FormClosed += Form2_FormClosed;
