@@ -12,6 +12,7 @@ namespace WinFormsApp2.UI.Controls
     {
         private readonly Control _inner;
         private Control? _rightAccessory;
+        private Control? _leftAccessory;
         private bool _focused;
 
         public Control Inner => _inner;
@@ -27,6 +28,22 @@ namespace WinFormsApp2.UI.Controls
             set
             {
                 _rightAccessory = value;
+                if (value != null && !Controls.Contains(value))
+                {
+                    Controls.Add(value);
+                    value.BringToFront();
+                }
+                PerformLayout();
+                Invalidate();
+            }
+        }
+
+        public Control? LeftAccessory
+        {
+            get => _leftAccessory;
+            set
+            {
+                _leftAccessory = value;
                 if (value != null && !Controls.Contains(value))
                 {
                     Controls.Add(value);
@@ -62,6 +79,14 @@ namespace WinFormsApp2.UI.Controls
             int left = Padding.Left;
             int right = Padding.Right;
             int accWidth = 0;
+            int leftExtra = 0;
+
+            if (_leftAccessory != null)
+            {
+                leftExtra = _leftAccessory.Width + 6;
+                int accY = Math.Max(0, (ClientSize.Height - _leftAccessory.Height) / 2);
+                _leftAccessory.Location = new Point(Padding.Left, accY);
+            }
 
             if (_rightAccessory != null)
             {
@@ -71,6 +96,7 @@ namespace WinFormsApp2.UI.Controls
                 _rightAccessory.Location = new Point(accX, accY);
             }
 
+            left += leftExtra;
             int width = Math.Max(10, ClientSize.Width - left - right - (accWidth > 0 ? accWidth + 4 : 0));
 
             if (_inner is TextBoxBase)

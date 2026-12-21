@@ -1,5 +1,7 @@
 using WinFormsApp2.Data;
 using WinFormsApp2.Services;
+using WinFormsApp2.UI;
+using WinFormsApp2.UI.Controls;
 
 namespace WinFormsApp2
 {
@@ -8,6 +10,8 @@ namespace WinFormsApp2
         public stock()
         {
             InitializeComponent();
+            Theme.ApplyPage(this);
+            Theme.StylePrimaryButton(iconButton1);
 
             ToolTip toolTip = new ToolTip();
             toolTip.SetToolTip(iconButton1, "Update Stock Details");
@@ -26,18 +30,22 @@ namespace WinFormsApp2
             textBox1.TabIndex = 4;
             iconButton1.TabIndex = 5;
 
-            panel1.Resize += (s, e) =>
-            {
-                tableLayoutPanel1.Location = new Point(
-                    (panel1.Width - tableLayoutPanel1.Width) / 2,
-                    (panel1.Height - tableLayoutPanel1.Height) / 2
-                );
-            };
+            panel1.Resize += (s, e) => CenterCard();
+            CenterCard();
+
             LoadProducts();
             comboBox1.AutoCompleteMode   = AutoCompleteMode.SuggestAppend;
             comboBox1.AutoCompleteSource = AutoCompleteSource.ListItems;
             if (comboBox1.Items.Count > 0)
                 comboBox1.SelectedIndex = 0;
+        }
+
+        private void CenterCard()
+        {
+            if (cardStock == null || panel1 == null) return;
+            int x = Math.Max(0, (panel1.ClientSize.Width - cardStock.Width) / 2);
+            int y = Math.Max(0, (panel1.ClientSize.Height - cardStock.Height) / 2);
+            cardStock.Location = new Point(x, y);
         }
 
         /// <summary>
@@ -95,8 +103,7 @@ namespace WinFormsApp2
             {
                 ProductService.UpdateProduct(comboBox1.SelectedItem.ToString()!, qty, costPrice, retailPrice);
 
-                MessageBox.Show("Product updated successfully", "Success",
-                    MessageBoxButtons.OK, MessageBoxIcon.Information);
+                Toast.Show("Product updated successfully", FindForm());
             }
             catch (ValidationException ex)
             {
@@ -131,6 +138,10 @@ namespace WinFormsApp2
                     textBox2.Text = product.Qty.ToString();
                     textBox3.Text = product.Price.ToString();     // cost price  → dr[3]
                     textBox1.Text = product.Retail.ToString();    // retail price → dr[4]
+
+                    // Read-only line showing the current values under the dropdown
+                    labelCurrentValues.Text =
+                        $"Current:  Qty {product.Qty}   Purchase {product.Price:0.00}   Retail {product.Retail:0.00}";
                 }
             }
             catch (Exception ex)
