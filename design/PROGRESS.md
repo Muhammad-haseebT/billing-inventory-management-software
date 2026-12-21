@@ -5,9 +5,9 @@ Branch: `ui/redesign` (from `fix/phase1`)
 - [x] Step 1: Theme foundation (`UI/Theme.cs`, `UI/Controls/*`)
 - [x] Step 2: Shell (`Form3`)
 - [x] Step 3: Login (`Form1`) and Register (`Form2`)
-- [ ] Step 4: Dashboard (`UserControl1` + `Services/DashboardService.cs`)
-- [ ] Step 5: Products (`UserControl2`), Add Product (`addproduct`), Stock (`stock`)
-- [ ] Step 6: Sell (`sell`)
+- [x] Step 4: Dashboard (`UserControl1` + `Services/DashboardService.cs`)
+- [x] Step 5: Products (`UserControl2`), Add Product (`addproduct`), Stock (`stock`)
+- [x] Step 6: Sell (`sell`)
 - [ ] Step 7: Invoices (`Invoice`), Ledger (`Ledger`), Customer Ledger (`overall`), Update Ledger (`upledger`)
 - [ ] Step 8: Cleanup and consistency pass
 - [ ] Final: `design/REDESIGN_RESULT.md`

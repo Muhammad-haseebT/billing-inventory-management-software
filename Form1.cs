@@ -146,7 +146,11 @@ namespace WinFormsApp2
         {
             if (e.KeyCode == Keys.Enter)
             {
-                button2.PerformClick();
+                if (!button1.Focused)
+                {
+                    button2.PerformClick();
+                    e.SuppressKeyPress = true;
+                }
             }
             else if (e.KeyCode == Keys.Escape)
             {

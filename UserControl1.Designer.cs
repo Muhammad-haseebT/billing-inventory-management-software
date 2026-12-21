@@ -123,9 +123,9 @@ namespace WinFormsApp2
             panel1.Dock = DockStyle.Fill;
             panel1.Margin = new Padding(0, 0, 0, 8);
             panel1.Name = "panel1";
-            panel1.Controls.Add(labelDashboardError);
             panel1.Controls.Add(labelSub);
             panel1.Controls.Add(label1);
+            panel1.Controls.Add(labelDashboardError);
 
             label1.AutoSize = false;
             label1.BackColor = Theme.PageBg;

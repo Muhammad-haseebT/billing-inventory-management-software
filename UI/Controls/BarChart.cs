@@ -33,7 +33,9 @@ namespace WinFormsApp2.UI.Controls
 
             if (Width < 80 || Height < 60) return;
 
-            int leftPad = 8, rightPad = 8, topPad = 26, bottomPad = 26;
+            int leftPad = 8, rightPad = 8;
+            int topPad = Height < 120 ? 18 : 26;
+            int bottomPad = Height < 120 ? 22 : 26;
             var plot = new Rectangle(
                 leftPad, topPad,
                 Math.Max(10, Width - leftPad - rightPad),
