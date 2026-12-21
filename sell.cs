@@ -9,6 +9,8 @@ using PdfDocument = PdfiumViewer.PdfDocument;
 using WinFormsApp2.Data;
 using WinFormsApp2.Models;
 using WinFormsApp2.Services;
+using WinFormsApp2.UI;
+using WinFormsApp2.UI.Controls;
 
 namespace WinFormsApp2
 {
@@ -17,17 +19,45 @@ namespace WinFormsApp2
         public sell()
         {
             InitializeComponent();
+
+            // ── Design system ────────────────────────────────────────────
+            Theme.ApplyPage(this);
+            Theme.StyleGrid(dataGridView1);
+            dataGridView1.DefaultCellStyle.Padding = new Padding(4, 0, 4, 0);
+            dataGridView1.AlternatingRowsDefaultCellStyle.Padding = new Padding(4, 0, 4, 0);
+            dataGridView1.ColumnHeadersDefaultCellStyle.Padding = new Padding(4, 0, 4, 0);
+            Theme.AlignRight(dataGridView1, "Column3", "Column4", "Column6", "Column5");
+            Theme.StyleGridLinkButton(Column1, Theme.Danger);
+            Theme.StyleGridLinkButton(Column7, Theme.Accent);
+            Theme.StylePrimaryButton(btnSell);
+            Theme.StylePrimaryButton(iconButton2);
+            Theme.StylePrimaryButton(iconButton5);
+            Theme.StyleSecondaryButton(iconButton6);
+            Theme.StyleSecondaryButton(iconButton1);
+            Theme.StyleSecondaryButton(iconButton3);
+            Theme.StyleSecondaryButton(iconButton4);
+
+            panelEditBanner.Resize += (s, e) => Theme.ApplyRoundedRegion(panelEditBanner, Theme.CardRadius);
+            Theme.ApplyRoundedRegion(panelEditBanner, Theme.CardRadius);
+
+            dataGridView1.RowsAdded += (s, e) => UpdateCartEmptyState();
+            dataGridView1.RowsRemoved += (s, e) => UpdateCartEmptyState();
+
+            textBox2.KeyDown += SellInput_KeyDown;
+            textBox3.KeyDown += SellInput_KeyDown;
+            textBox4.KeyDown += SellInput_KeyDown;
+
             LoadProductNames();
             LoadInvoiceTypes();
 
             // Set tooltips
             ToolTip toolTip = new ToolTip();
-            toolTip.SetToolTip(iconButton2, "Add Product to Cart");
-            toolTip.SetToolTip(iconButton1, "Refresh / Clear Form");
-            toolTip.SetToolTip(iconButton3, "Edit Selected Row");
-            toolTip.SetToolTip(iconButton4, "Search by Invoice ID");
-            toolTip.SetToolTip(iconButton5, "Save Row Edits");
-            toolTip.SetToolTip(iconButton6, "Complete Sale (F9/Enter)");
+            toolTip.SetToolTip(iconButton2, "Add item to cart");
+            toolTip.SetToolTip(iconButton1, "Reset item fields");
+            toolTip.SetToolTip(iconButton3, "Save row changes");
+            toolTip.SetToolTip(iconButton4, "Load invoice for editing");
+            toolTip.SetToolTip(iconButton5, "Save changes to the loaded invoice");
+            toolTip.SetToolTip(iconButton6, "Preview PDF");
 
             comboBox1.AutoCompleteMode   = AutoCompleteMode.SuggestAppend;
             comboBox1.AutoCompleteSource = AutoCompleteSource.ListItems;
@@ -48,12 +78,27 @@ namespace WinFormsApp2
 
             toolTip1.SetToolTip(label8, $"Profit: {_profit}");
             iconButton5.Enabled = false;
+            UpdateCartEmptyState();
         }
 
         /// <summary>Triggers the same action as the Sell button (used by the F9 shortcut).</summary>
         public void TriggerCompleteSale()
         {
             if (btnSell.Enabled) btnSell.PerformClick();
+        }
+
+        private void UpdateCartEmptyState()
+        {
+            emptyCart.UpdateState(dataGridView1, "Cart is empty, add an item");
+        }
+
+        private void SellInput_KeyDown(object? sender, KeyEventArgs e)
+        {
+            if (e.KeyCode == Keys.Enter)
+            {
+                e.SuppressKeyPress = true;
+                if (iconButton2.Enabled) iconButton2.PerformClick();
+            }
         }
 
         // ── State ────────────────────────────────────────────────────────────
@@ -409,6 +454,7 @@ namespace WinFormsApp2
                 textBox10.Text = string.Empty;
                 _invoiceId = 0;
                 iconButton5.Enabled = false;
+                panelEditBanner.Visible = false;
                 LoadProductNames();
                 if (comboBox1.Items.Count > 0)
                 {
@@ -644,6 +690,7 @@ namespace WinFormsApp2
                 _profit = 0m;
                 _sale = 0m;
                 textBox8.Text = "0";
+                labelProfitValue.Text = Theme.Money(0m);
                 toolTip1.SetToolTip(label8, "Profit: 0");
                 return;
             }
@@ -682,6 +729,7 @@ namespace WinFormsApp2
                 _sale = totalSale;
                 _profit = Money.Round(totalSale - totalCost);
                 textBox8.Text = totalSale.ToString("0.00");
+                labelProfitValue.Text = Theme.Money(_profit);
                 toolTip1.SetToolTip(label8, $"Profit: {_profit:0.00}");
             }
             catch (Exception ex)
@@ -825,6 +873,8 @@ namespace WinFormsApp2
                 CalcProfit();
                 btnSell.Enabled = false;
                 iconButton5.Enabled = true;
+                labelEditBanner.Text = $"Editing invoice #{invoiceId}";
+                panelEditBanner.Visible = true;
             }
             catch (Exception ex)
             {
@@ -893,6 +943,8 @@ namespace WinFormsApp2
                 textBox8.Text   = "0";
                 _invoiceId = 0;
                 btnSell.Enabled     = true;
+                iconButton5.Enabled = false;
+                panelEditBanner.Visible = false;
                 LoadProductNames();
                 if (comboBox1.Items.Count > 0)
                 {
