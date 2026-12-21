@@ -11,6 +11,7 @@ namespace WinFormsApp2
     public partial class Form2 : Form
     {
         bool isPasswordVisible = false;
+        private bool _isSaving = false;
         private readonly ErrorProvider _errors;
 
         public Form2()
@@ -107,6 +108,8 @@ namespace WinFormsApp2
         /// </summary>
         private void button2_Click(object sender, EventArgs e)
         {
+            if (_isSaving) return;
+
             try
             {
                 _errors.Clear();
@@ -136,12 +139,11 @@ namespace WinFormsApp2
                     return;
                 }
 
+                _isSaving = true;
+                button2.Enabled = false;
+
                 // Duplicate check, password hashing and save live in AccountService.
-                if (!AccountService.Register(textBox1.Text.Trim(), textBox2.Text))
-                {
-                    MessageBox.Show("Username already exists");
-                    return;
-                }
+                AccountService.Register(textBox1.Text.Trim(), textBox2.Text);
 
                 Form1? login = ShowExistingLogin();
                 if (login is null)
@@ -152,11 +154,21 @@ namespace WinFormsApp2
                 this.Close();
                 Toast.Show("Register successfully", login);
             }
+            catch (ValidationException ex)
+            {
+                MessageBox.Show(ex.Message);
+            }
             catch (Exception ex)
             {
                 string errorId = AppLog.Error("Registration failed", ex);
                 MessageBox.Show($"Registration could not be completed.\n\nError ID: {errorId}", "Error",
                     MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+            finally
+            {
+                _isSaving = false;
+                if (!IsDisposed && !button2.IsDisposed)
+                    button2.Enabled = true;
             }
         }
 

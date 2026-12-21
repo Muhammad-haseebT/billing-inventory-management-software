@@ -7,6 +7,7 @@ namespace WinFormsApp2
 {
     public partial class addproduct : UserControl
     {
+        private bool _isSaving = false;
         private readonly ErrorProvider _errors;
 
         public addproduct()
@@ -77,6 +78,7 @@ namespace WinFormsApp2
 
         private void iconButton1_Click(object sender, EventArgs e)
         {
+            if (_isSaving) return;
             _errors.Clear();
 
             if (string.IsNullOrWhiteSpace(textBox1.Text))
@@ -123,6 +125,8 @@ namespace WinFormsApp2
                 return;
             }
 
+            _isSaving = true;
+            iconButton1.Enabled = false;
             try
             {
                 ProductService.AddProduct(textBox1.Text, qty, costPrice, retailPrice);
@@ -146,6 +150,11 @@ namespace WinFormsApp2
                 string errorId = AppLog.Error("Adding product failed", ex);
                 MessageBox.Show($"The product could not be added.\n\nError ID: {errorId}", "Error",
                     MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+            finally
+            {
+                _isSaving = false;
+                iconButton1.Enabled = true;
             }
         }
     }

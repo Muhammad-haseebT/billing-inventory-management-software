@@ -7,6 +7,7 @@ namespace WinFormsApp2
 {
     public partial class stock : UserControl
     {
+        private bool _isSaving = false;
         private readonly ErrorProvider _errors;
 
         public stock()
@@ -93,6 +94,7 @@ namespace WinFormsApp2
         /// </summary>
         private void iconButton1_Click(object sender, EventArgs e)
         {
+            if (_isSaving) return;
             _errors.Clear();
 
             if (comboBox1.SelectedItem is null)
@@ -121,6 +123,8 @@ namespace WinFormsApp2
                 return;
             }
 
+            _isSaving = true;
+            iconButton1.Enabled = false;
             try
             {
                 ProductService.UpdateProduct(comboBox1.SelectedItem.ToString()!, qty, costPrice, retailPrice);
@@ -137,6 +141,11 @@ namespace WinFormsApp2
                 string errorId = AppLog.Error("Updating product stock failed", ex);
                 MessageBox.Show($"The product could not be updated.\n\nError ID: {errorId}", "Error",
                     MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+            finally
+            {
+                _isSaving = false;
+                iconButton1.Enabled = true;
             }
         }
 
