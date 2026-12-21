@@ -7,7 +7,27 @@ Base: `fix/phase1` at `94eb6f6`.
 |---|---|
 | `75aa11f` | `merge: ui/redesign into fix/phase1` |
 | `78e2fd8` | `fix: async read-only screens, inline validation, accessibility and step 4 UI bugs` |
-| (this file commit) | `docs: integration result, step 3 and step 4 changes` |
+| `9831550` | `docs: integration result, step 3 and step 4 changes` |
+| `6c0c700` | `docs: add task.md checkpoint and close integration progress` |
+
+## Post-audit fixes
+
+Fixes for the audit findings in `audit_report/10_INTEGRATION_AUDIT.md` (details in
+`design/AUDIT_FIXES_RESULT.md`, progress in `design/AUDIT_FIXES_PROGRESS.md`):
+
+| NEW ID | Commit | Summary |
+|---|---|---|
+| NEW-001 | `12b72fb` | Single login form for the whole app lifetime; one exit path (`UI/AppExit.cs`) |
+| NEW-002 | `f2a2010` | `_isSaving` guard + disabled primary button + `finally` for Add Product, Stock and Register |
+| NEW-004 | `f2a2010` | `AccountService` moved to `Services\AccountService.cs`; duplicate check + insert in one transaction; SQL 2601/2627 mapped to `ValidationException`; new `AccountServiceTests` |
+| NEW-003 | `157dd44` | Dead/unwired handlers removed (including the unwired `Application.Exit()` duplicate) |
+| NEW-005 | `157dd44` | Previous `CancellationTokenSource` cancelled and disposed; current one disposed with the control |
+| NEW-006 | `157dd44` | Unused `DashboardService.Load()` removed |
+| NEW-007 | `157dd44` | `Services\StartupException.cs`; `Program.cs` and `SchemaCheck.cs` use it; other startup errors get Error ID |
+| NEW-008 | this commit | Corrected `PrintDialog` wording and line references (below) |
+
+Line numbers elsewhere in this report describe commit `6c0c700`. The corrected rows below use the
+current line numbers after the post-audit fixes.
 
 Rule checks followed: nothing was run against `AP_Project`; `appsettings.json` was not opened or printed;
 no connection string, password or env value was printed. `AP_TEST_CONNECTION` was set for the test and
@@ -164,23 +184,23 @@ restores cursor and search box only for the latest load; cancellable 300 ms debo
 
 | Screen | File | Key lines |
 |---|---|---|
-| Dashboard | `UserControl1.cs` | load `:79-155` (`DashboardService.LoadAsync` `:94`, WaitCursor `:89-90`, cancel/version `:82-86`, restore `:142-154`); no search box exists on this screen |
+| Dashboard | `UserControl1.cs` | load `:81-164` (`DashboardService.LoadAsync` `:98`, WaitCursor `:93-94`, cancel/dispose/version `:84-90`, restore `:156-162`); no search box exists on this screen |
 | Products | `UserControl2.cs` | debounce `:73-91`, load `:98-155` (WaitCursor `:102-103`, disable `:104`, `ToListAsync` `:117`, stale `:119`, finally `:149-154`); totals now computed from the same rows (removed the extra sync query) |
 | Invoices | `Invoice.cs` | debounce `:84-103`, load `:110-171` (WaitCursor `:114-115`, disable `:116`, `ToListAsync` `:128`, finally `:166-170`); search `:228`, refresh `:233` |
 | Ledger | `Ledger.cs` | debounce `:75-89`, load `:96-161` (WaitCursor `:100-101`, disable `:102`, `ToListAsync` `:122`, finally `:158-160`); clear/refresh `:178-183` |
 | Customer Ledger | `overall.cs` | debounce `:70-88`, load `:98-153` (WaitCursor `:100-101`, disable `:102`, `ToListAsync` `:115`, finally `:152`); reload `:160-163` |
 
 `UserControl1.NotifyShown` and the dashboard `Load`/`OnVisibleChanged` handlers start the async load; a
-newer load cancels the older one (`UserControl1.cs:82-86`).
+newer load cancels and disposes the older source (`UserControl1.cs:84-89`).
 
 ### Accessibility basics
 
 - `AccessibleName` on inputs and buttons, set in `ApplyDesign()`: `Form1.cs:40`, `Form2.cs:38`, `Form3.cs:54`,
-  `addproduct.cs:42`, `stock.cs:46`, `upledger.cs:50`, `sell.cs:95`, `UserControl1.cs:30`,
+  `addproduct.cs:42`, `stock.cs:46`, `upledger.cs:50`, `sell.cs:95`, `UserControl1.cs:31`,
   `UserControl2.cs:35`, `Invoice.cs:37`, `Ledger.cs:33`, `overall.cs:33`.
 - Tab order follows visual order: `addproduct.cs:50-56` (name, purchase, retail, quantity, Add, Clear),
   `stock.cs:54-60`, `upledger.cs:59-65` (customer, reload, amount, Save); Login/Register buttons
-  `Form1.cs:46-47` / `Form2.cs:43-44`; Sell inputs were already sequential 1..16 and read-only
+  `Form1.cs:47-48` / `Form2.Designer.cs:269,296`; Sell inputs were already sequential 1..16 and read-only
   `textBox5/6/8` have `TabStop = false` (`sell.Designer.cs:519,602,902`).
 - Shortcuts: Ctrl+1..9 navigation already existed in `Form3.cs:225-238` (key preview set in designer);
   F9 Complete Sale `Form3.cs:240-247`; Esc clears the cart input row: `Form3.cs:248-255` calls
@@ -201,7 +221,7 @@ newer load cancels the older one (`UserControl1.cs:82-86`).
 | BUG-031 Products grid headers | Already fixed by `ui/redesign` | `UserControl2.Designer.cs:342-375`: `ID`, `NAME`, `QTY`, `RETAIL`, `COST` (hidden `:369`), blank hidden `:375`. Match the values added in `UserControl2.cs` (`id, name, qty, retail`). |
 | BUG-032 ghost `ledger1` in Products | Already fixed by `ui/redesign` | No `ledger1`/ghost field in `UserControl2.Designer.cs`. |
 | BUG-035 Add Product retail label | Already fixed by `ui/redesign` | `addproduct.Designer.cs:168-178`: `label5.Text = "Retail Price"` above the retail input (`tableLayoutPanel1.Controls.Add(label5, 1, 4)`). |
-| BUG-036 unused print components | Fixed | Removed `printDocument1`, `printPreviewDialog1` and the unused `ComponentResourceManager` from `sell.Designer.cs` (14 lines: instantiation, configuration, declarations) and their 30 resx lines from `sell.resx` (tray locations, icon data). Printing still uses `PdfDialog` + `PdfiumViewer` (`sell.cs:536-556`). |
+| BUG-036 unused print components | Fixed | Removed `printDocument1`, `printPreviewDialog1` and the unused `ComponentResourceManager` from `sell.Designer.cs` (14 lines: instantiation, configuration, declarations) and their 30 resx lines from `sell.resx` (tray locations, icon data). Printing still uses `PrintDialog` + `PdfiumViewer` (`sell.cs:599-611`). |
 | BUG-037 duplicate TabIndex in shell | Already fixed by `ui/redesign` | `Form3.Designer.cs` nav buttons now use `TabIndex` 1..10 in visual order (Dashboard 1, Sell 2, Invoices 3, Products 4, Add Product 5, Stock 6, Ledger 7, Customer Ledger 8, Update Ledger 9, Logout 10). |
 
 Other Step 3 bug references: BUG-019 F9 shortcut now exists (`Form3.cs:240-247`, `sell.cs:117-120`);
