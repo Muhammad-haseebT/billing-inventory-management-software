@@ -2,6 +2,7 @@ using System;
 using System.Drawing;
 using System.Windows.Forms;
 using FontAwesome.Sharp;
+using WinFormsApp2.UI;
 
 namespace WinFormsApp2
 {
@@ -9,25 +10,42 @@ namespace WinFormsApp2
     {
         private IconButton? currentBtn;
         private Panel leftBorderBtn;
+        private System.Windows.Forms.Timer? _clockTimer;
+        private string _currentPage = "Dashboard";
         // currentChildForm removed — navigation uses BringToFront() instead
+
         public Form3()
         {
             InitializeComponent();
-            this.FormBorderStyle = FormBorderStyle.Sizable; // Ya koi bhi border style
-            this.ControlBox = true;  // Close, Minimize, Maximize buttons ko hide karega
-            this.MinimizeBox = true; // Minimize button ko hide karega
-            this.MaximizeBox = true; // Maximize button ko hide karega
-            leftBorderBtn = new Panel();
-            leftBorderBtn.Size = new Size(7, 80);
-            panel1.Controls.Add(leftBorderBtn);
-            //Form
-
+            this.FormBorderStyle = FormBorderStyle.Sizable;
             this.ControlBox = true;
+            this.MinimizeBox = true;
+            this.MaximizeBox = true;
+
+            leftBorderBtn = new Panel
+            {
+                Size = new Size(4, 44),
+                BackColor = Color.White,
+                Visible = false
+            };
+            panel1.Controls.Add(leftBorderBtn);
+            leftBorderBtn.BringToFront();
+
             this.DoubleBuffered = true;
             this.MaximizedBounds = Screen.FromHandle(this.Handle).WorkingArea;
+
+            // Rounded username chip in the top bar
+            panelUserChip.Resize += (s, e) => Theme.ApplyRoundedRegion(panelUserChip, 17);
+            Theme.ApplyRoundedRegion(panelUserChip, 17);
+
             ActivateButton(iconButton1, RGBColors.color1);
             userControl11.BringToFront();
+
+            panel1.Resize += (s, e) => PositionLeftBar();
+            panelNavWrap.Resize += (s, e) => PositionLeftBar();
+            panelNavWrap.Scroll += (s, e) => PositionLeftBar();
         }
+
         private struct RGBColors
         {
             public static Color color1 = Color.FromArgb(172, 126, 241);
@@ -38,101 +56,95 @@ namespace WinFormsApp2
             public static Color color6 = Color.FromArgb(24, 161, 251);
         }
 
-
         private void ActivateButton(object senderBtn, Color color)
         {
-            if (senderBtn != null)
+            if (senderBtn is IconButton btn)
             {
                 DisableButton();
-                //Button
-                currentBtn = (IconButton)senderBtn;
-                currentBtn.BackColor = Color.FromArgb(37, 36, 81);
-                currentBtn.ForeColor = color;
-                currentBtn.TextAlign = ContentAlignment.MiddleCenter;
-                currentBtn.IconColor = color;
-                currentBtn.TextImageRelation = TextImageRelation.TextBeforeImage;
-                currentBtn.ImageAlign = ContentAlignment.MiddleRight;
-                //Left border button
-                leftBorderBtn.BackColor = color;
-                leftBorderBtn.Location = new Point(0, currentBtn.Location.Y);
-                leftBorderBtn.Visible = true;
-                leftBorderBtn.BringToFront();
+                currentBtn = btn;
+                currentBtn.BackColor = Theme.SidebarActive;
+                currentBtn.ForeColor = Color.White;
+                currentBtn.IconColor = Color.White;
+                currentBtn.TextAlign = ContentAlignment.MiddleLeft;
+                currentBtn.TextImageRelation = TextImageRelation.ImageBeforeText;
+                currentBtn.ImageAlign = ContentAlignment.MiddleLeft;
 
+                _currentPage = currentBtn.Text;
+                labelPageTitle.Text = _currentPage;
+
+                PositionLeftBar();
             }
         }
+
+        private void PositionLeftBar()
+        {
+            if (currentBtn == null || !panel1.IsHandleCreated || !currentBtn.IsHandleCreated) return;
+
+            Point p = panel1.PointToClient(currentBtn.PointToScreen(Point.Empty));
+            int maxY = Math.Max(0, panel1.ClientSize.Height - currentBtn.Height);
+            int y = Math.Max(0, Math.Min(maxY, p.Y));
+            leftBorderBtn.Location = new Point(0, y);
+            leftBorderBtn.Size = new Size(4, currentBtn.Height);
+            leftBorderBtn.BackColor = Color.White;
+            leftBorderBtn.Visible = currentBtn.Visible;
+            leftBorderBtn.BringToFront();
+        }
+
         private void DisableButton()
         {
             if (currentBtn != null)
             {
-                currentBtn.BackColor = Color.FromArgb(31, 30, 68);
-                currentBtn.ForeColor = Color.Gainsboro;
+                currentBtn.BackColor = Theme.SidebarBg;
+                currentBtn.ForeColor = Theme.SidebarText;
                 currentBtn.TextAlign = ContentAlignment.MiddleLeft;
-                currentBtn.IconColor = Color.Gainsboro;
+                currentBtn.IconColor = Theme.SidebarText;
                 currentBtn.TextImageRelation = TextImageRelation.ImageBeforeText;
                 currentBtn.ImageAlign = ContentAlignment.MiddleLeft;
             }
         }
 
-
-
-
         private void label1_Click(object sender, EventArgs e)
         {
-
         }
 
         private void iconButton4_Click(object sender, EventArgs e)
         {
             ActivateButton(sender, RGBColors.color4);
             sell1.BringToFront();
-
         }
 
         private void iconButton1_Click(object sender, EventArgs e)
         {
             ActivateButton(sender, RGBColors.color1);
             userControl11.BringToFront();
-
         }
 
         private void iconButton2_Click(object sender, EventArgs e)
         {
             ActivateButton(sender, RGBColors.color2);
-
-
-
             userControl21.BringToFront();
-
-
         }
 
         private void iconButton3_Click(object sender, EventArgs e)
         {
             ActivateButton(sender, RGBColors.color3);
             invoice1.BringToFront();
-
-
         }
 
         private void iconButton5_Click(object sender, EventArgs e)
         {
-
             ActivateButton(sender, RGBColors.color6);
             addproduct1.BringToFront();
-
         }
 
         private void iconButton6_Click(object sender, EventArgs e)
         {
-
-
         }
 
         private void iconButton7_Click(object sender, EventArgs e)
         {
             this.WindowState = FormWindowState.Minimized;
         }
-
 
         private void iconButton6_Click_1(object sender, EventArgs e)
         {
@@ -143,52 +155,80 @@ namespace WinFormsApp2
         {
             this.WindowState = FormWindowState.Minimized;
         }
+
         private void Form3_FormClosing(object sender, FormClosingEventArgs e)
         {
             DialogResult result = MessageBox.Show(
-        "Are you sure you want to exit?",
-        "Exit Confirmation",
-        MessageBoxButtons.YesNo,
-        MessageBoxIcon.Question
-    );
+                "Are you sure you want to exit?",
+                "Exit Confirmation",
+                MessageBoxButtons.YesNo,
+                MessageBoxIcon.Question);
 
             if (result == DialogResult.Yes)
             {
-                Application.Exit(); // Application ko completely band kare
+                Application.Exit();
             }
             else
             {
-                e.Cancel = true; // Close ko cancel kare
+                e.Cancel = true;
             }
         }
 
         private void Form3_Load(object sender, EventArgs e)
         {
-            // ── Status Bar ────────────────────────────────────────────────────
-            var statusBar = new StatusStrip { Dock = DockStyle.Bottom };
+            // Top bar: logged-in username + live clock (same data source as before)
+            labelUser.Text = Form1.f?.tb?.Text ?? "User";
+            labelClock.Text = DateTime.Now.ToString("ddd, dd MMM yyyy   HH:mm:ss");
 
-            var userLabel = new ToolStripStatusLabel
+            _clockTimer = new System.Windows.Forms.Timer { Interval = 1000 };
+            _clockTimer.Tick += (s, _) =>
+                labelClock.Text = DateTime.Now.ToString("ddd, dd MMM yyyy   HH:mm:ss");
+            _clockTimer.Start();
+
+            PositionLeftBar();
+        }
+
+        private void Form3_FormClosed(object sender, FormClosedEventArgs e)
+        {
+            if (_clockTimer != null)
             {
-                Text      = $"  👤  {Form1.f?.tb?.Text ?? "User"}",
-                TextAlign = System.Drawing.ContentAlignment.MiddleLeft,
-                Spring    = true   // pushes clock to the right
-            };
+                _clockTimer.Stop();
+                _clockTimer.Dispose();
+                _clockTimer = null;
+            }
+        }
 
-            var clockLabel = new ToolStripStatusLabel
+        private void Form3_KeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.Control && !e.Alt && !e.Shift)
             {
-                Text      = DateTime.Now.ToString("ddd, dd MMM yyyy   HH:mm:ss"),
-                TextAlign = System.Drawing.ContentAlignment.MiddleRight
-            };
+                switch (e.KeyCode)
+                {
+                    case Keys.D1: case Keys.NumPad1: iconButton1.PerformClick(); e.Handled = true; break;
+                    case Keys.D2: case Keys.NumPad2: iconButton4.PerformClick(); e.Handled = true; break;
+                    case Keys.D3: case Keys.NumPad3: iconButton3.PerformClick(); e.Handled = true; break;
+                    case Keys.D4: case Keys.NumPad4: iconButton2.PerformClick(); e.Handled = true; break;
+                    case Keys.D5: case Keys.NumPad5: iconButton5.PerformClick(); e.Handled = true; break;
+                    case Keys.D6: case Keys.NumPad6: iconButton6.PerformClick(); e.Handled = true; break;
+                    case Keys.D7: case Keys.NumPad7: iconButton7.PerformClick(); e.Handled = true; break;
+                    case Keys.D8: case Keys.NumPad8: iconButton9.PerformClick(); e.Handled = true; break;
+                    case Keys.D9: case Keys.NumPad9: iconButton8.PerformClick(); e.Handled = true; break;
+                }
+            }
+            else if (e.KeyCode == Keys.F9)
+            {
+                if (_currentPage == "Sell")
+                {
+                    sell1.TriggerCompleteSale();
+                    e.Handled = true;
+                }
+            }
+        }
 
-            statusBar.Items.Add(userLabel);
-            statusBar.Items.Add(clockLabel);
-            this.Controls.Add(statusBar);
-
-            // Tick the clock every second
-            var clockTimer = new System.Windows.Forms.Timer { Interval = 1000 };
-            clockTimer.Tick += (s, _) =>
-                clockLabel.Text = DateTime.Now.ToString("ddd, dd MMM yyyy   HH:mm:ss");
-            clockTimer.Start();
+        private void panelTop_Paint(object sender, PaintEventArgs e)
+        {
+            using var pen = new Pen(Theme.CardBorder, 1f);
+            e.Graphics.DrawLine(pen, 0, panelTop.Height - 1, panelTop.Width, panelTop.Height - 1);
         }
 
         private void iconButton7_Click_2(object sender, EventArgs e)
@@ -199,14 +239,10 @@ namespace WinFormsApp2
 
         private void stock1_Load(object sender, EventArgs e)
         {
-
         }
 
         private void iconButton6_Click_2(object sender, EventArgs e)
         {
-
-
-
         }
 
         private void iconButton6_Click_3(object sender, EventArgs e)
@@ -219,14 +255,12 @@ namespace WinFormsApp2
         {
             ActivateButton(sender, RGBColors.color1);
             upledger1.BringToFront();
-
         }
 
         private void iconButton9_Click(object sender, EventArgs e)
         {
             ActivateButton(sender, RGBColors.color3);
             overall1.BringToFront();
-
         }
 
         private void iconButton10_Click(object sender, EventArgs e)

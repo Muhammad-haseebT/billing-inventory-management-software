@@ -48,6 +48,7 @@ namespace WinFormsApp2.UI.Controls
             Resize += (s, e) => CenterContent();
         }
 
+        [System.Diagnostics.CodeAnalysis.AllowNull]
         public override string Text
         {
             get => _text;

@@ -50,6 +50,12 @@ namespace WinFormsApp2
             iconButton5.Enabled = false;
         }
 
+        /// <summary>Triggers the same action as the Sell button (used by the F9 shortcut).</summary>
+        public void TriggerCompleteSale()
+        {
+            if (btnSell.Enabled) btnSell.PerformClick();
+        }
+
         // ── State ────────────────────────────────────────────────────────────
         decimal _sale   = 0m;
         decimal _profit = 0m;
