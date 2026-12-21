@@ -39,21 +39,42 @@ namespace WinFormsApp2
             };
 
             // ── Configuration ────────────────────────────────────────────────
-            // Load connection string from appsettings.json (copied to output dir)
-            IConfiguration config = new ConfigurationBuilder()
-                .SetBasePath(AppDomain.CurrentDomain.BaseDirectory)
-                .AddJsonFile("appsettings.json", optional: false, reloadOnChange: false)
-                .Build();
+            // Environment variable ConnectionStrings__DefaultConnection wins over
+            // appsettings.json (sources added later override earlier ones).
+            try
+            {
+                IConfiguration config = new ConfigurationBuilder()
+                    .SetBasePath(AppDomain.CurrentDomain.BaseDirectory)
+                    .AddJsonFile("appsettings.json", optional: true, reloadOnChange: false)
+                    .AddEnvironmentVariables()
+                    .Build();
 
-            string connectionString = config.GetConnectionString("DefaultConnection")
-                ?? throw new InvalidOperationException(
-                    "Connection string 'DefaultConnection' not found in appsettings.json.");
+                string connectionString = config.GetConnectionString("DefaultConnection")
+                    ?? throw new InvalidOperationException(
+                        "Connection string 'DefaultConnection' not found. Set the environment variable " +
+                        "ConnectionStrings__DefaultConnection or add appsettings.json.");
 
-            // Initialize the database service once for the whole application lifetime
-            DatabaseService.Initialize(connectionString);
+                // Initialize the database service once for the whole application lifetime
+                DatabaseService.Initialize(connectionString);
+
+                // Refuse to start on an old schema (BUG: schema drift guard).
+                SchemaCheck.EnsureSchemaVersion();
+            }
+            catch (InvalidOperationException ex)
+            {
+                MessageBox.Show(ex.Message, "Startup Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return;
+            }
+            catch (Exception)
+            {
+                MessageBox.Show(
+                    "Cannot connect to the database. Please check your connection settings.",
+                    "Startup Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return;
+            }
 
             ApplicationConfiguration.Initialize();
             Application.Run(new Form1());
         }
     }
-}
+}

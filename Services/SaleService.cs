@@ -123,9 +123,10 @@ namespace WinFormsApp2.Services
                         Pname = line.ProductName,
                         Qty = line.Qty,
                         Price = line.UnitPrice,
-                        Discount = (double)line.DiscountPercent,
+                        Discount = line.DiscountPercent,
                         Tp = line.LineTotal,
-                        Cname = customerName
+                        Cname = customerName,
+                        Cost = line.Cost
                     });
                 }
 
@@ -259,9 +260,10 @@ namespace WinFormsApp2.Services
                         Pname = line.ProductName,
                         Qty = line.Qty,
                         Price = line.UnitPrice,
-                        Discount = (double)line.DiscountPercent,
+                        Discount = line.DiscountPercent,
                         Tp = line.LineTotal,
-                        Cname = customerName
+                        Cname = customerName,
+                        Cost = line.Cost
                     });
                 }
 
@@ -303,6 +305,7 @@ namespace WinFormsApp2.Services
             public decimal UnitPrice;
             public decimal DiscountPercent;
             public decimal LineTotal;
+            public decimal Cost;
         }
 
         private sealed class SaleTotals
@@ -369,6 +372,7 @@ namespace WinFormsApp2.Services
                 if (!products.TryGetValue(line.ProductName, out decimal cost))
                     throw new ValidationException($"Product '{line.ProductName}' was not found.");
 
+                line.Cost = cost;
                 sale += line.LineTotal;
                 purchase += Money.Round(cost * line.Qty);
             }

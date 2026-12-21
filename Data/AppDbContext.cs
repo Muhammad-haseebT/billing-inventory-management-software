@@ -13,11 +13,13 @@ namespace WinFormsApp2.Data
     {
         public AppDbContext(DbContextOptions<AppDbContext> options) : base(options) { }
 
-        public DbSet<Account>       Accounts       => Set<Account>();
-        public DbSet<Product>       Products       => Set<Product>();
-        public DbSet<Customer>      Customers      => Set<Customer>();
-        public DbSet<InvoiceRecord> Invoices       => Set<InvoiceRecord>();
-        public DbSet<InvoiceDetail> InvoiceDetails => Set<InvoiceDetail>();
+        public DbSet<Account>           Accounts           => Set<Account>();
+        public DbSet<Product>           Products           => Set<Product>();
+        public DbSet<Customer>          Customers          => Set<Customer>();
+        public DbSet<InvoiceRecord>     Invoices           => Set<InvoiceRecord>();
+        public DbSet<InvoiceDetail>     InvoiceDetails     => Set<InvoiceDetail>();
+        public DbSet<Payment>           Payments           => Set<Payment>();
+        public DbSet<PaymentAllocation> PaymentAllocations => Set<PaymentAllocation>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -74,6 +76,9 @@ namespace WinFormsApp2.Data
                 e.Property(i => i.Receive).HasColumnName("receive").HasColumnType("decimal(18,2)").HasDefaultValue(0m).IsRequired();
                 e.Property(i => i.Credit).HasColumnName("credit").HasColumnType("decimal(18,2)").HasDefaultValue(0m).IsRequired();
 
+                e.HasIndex(i => i.CustomerName).HasDatabaseName("IX_invoice_customer_name");
+                e.HasIndex(i => i.Date).HasDatabaseName("IX_invoice_date");
+
                 // FK → customer(cname)
                 e.HasOne(i => i.Customer)
                  .WithMany(c => c.Invoices)
@@ -92,9 +97,12 @@ namespace WinFormsApp2.Data
                 e.Property(d => d.Pname).HasColumnName("Pname").HasMaxLength(200).IsRequired();
                 e.Property(d => d.Qty).HasColumnName("Qty").IsRequired();
                 e.Property(d => d.Price).HasColumnName("price").HasColumnType("decimal(18,2)").IsRequired();
-                e.Property(d => d.Discount).HasColumnName("discount").HasDefaultValue(0.0).IsRequired();
+                e.Property(d => d.Discount).HasColumnName("discount").HasColumnType("decimal(5,2)").HasDefaultValue(0m).IsRequired();
                 e.Property(d => d.Tp).HasColumnName("tp").HasColumnType("decimal(18,2)").IsRequired();
                 e.Property(d => d.Cname).HasColumnName("cname").HasMaxLength(200).IsRequired();
+                e.Property(d => d.Cost).HasColumnName("cost").HasColumnType("decimal(18,2)").HasDefaultValue(0m).IsRequired();
+
+                e.HasIndex(d => d.Cname).HasDatabaseName("IX_invoicedetail_cname");
 
                 // FK → invoice(id) ON DELETE CASCADE
                 e.HasOne(d => d.Invoice)
@@ -108,6 +116,46 @@ namespace WinFormsApp2.Data
                  .WithMany(c => c.InvoiceDetails)
                  .HasForeignKey(d => d.Cname)
                  .HasConstraintName("FK_invoicedetail_customer")
+                 .OnDelete(DeleteBehavior.Restrict);
+            });
+
+            // ── payment ───────────────────────────────────────────────
+            modelBuilder.Entity<Payment>(e =>
+            {
+                e.ToTable("payment");
+                e.HasKey(p => p.Id);
+                e.Property(p => p.Id).HasColumnName("id").ValueGeneratedOnAdd();
+                e.Property(p => p.Cname).HasColumnName("cname").HasMaxLength(200).IsRequired();
+                e.Property(p => p.Amount).HasColumnName("amount").HasColumnType("decimal(18,2)").IsRequired();
+                e.Property(p => p.CreatedAt).HasColumnName("created_at").HasDefaultValueSql("GETDATE()").IsRequired();
+                e.Property(p => p.IsMigrated).HasColumnName("is_migrated").HasDefaultValue(false).IsRequired();
+
+                e.HasOne(p => p.Customer)
+                 .WithMany(c => c.Payments)
+                 .HasForeignKey(p => p.Cname)
+                 .HasConstraintName("FK_payment_customer")
+                 .OnDelete(DeleteBehavior.Restrict);
+            });
+
+            // ── payment_allocation ────────────────────────────────────
+            modelBuilder.Entity<PaymentAllocation>(e =>
+            {
+                e.ToTable("payment_allocation");
+                e.HasKey(a => new { a.PaymentId, a.InvoiceId });
+                e.Property(a => a.PaymentId).HasColumnName("payment_id").IsRequired();
+                e.Property(a => a.InvoiceId).HasColumnName("invoiceid").IsRequired();
+                e.Property(a => a.Amount).HasColumnName("amount").HasColumnType("decimal(18,2)").IsRequired();
+
+                e.HasOne(a => a.Payment)
+                 .WithMany(p => p.Allocations)
+                 .HasForeignKey(a => a.PaymentId)
+                 .HasConstraintName("FK_payment_allocation_payment")
+                 .OnDelete(DeleteBehavior.Cascade);
+
+                e.HasOne(a => a.Invoice)
+                 .WithMany(i => i.PaymentAllocations)
+                 .HasForeignKey(a => a.InvoiceId)
+                 .HasConstraintName("FK_payment_allocation_invoice")
                  .OnDelete(DeleteBehavior.Restrict);
             });
         }

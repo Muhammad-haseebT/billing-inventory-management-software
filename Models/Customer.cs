@@ -30,5 +30,6 @@ namespace WinFormsApp2.Models
         // Navigation
         public ICollection<InvoiceRecord> Invoices { get; set; } = new List<InvoiceRecord>();
         public ICollection<InvoiceDetail> InvoiceDetails { get; set; } = new List<InvoiceDetail>();
+        public ICollection<Payment> Payments { get; set; } = new List<Payment>();
     }
 }

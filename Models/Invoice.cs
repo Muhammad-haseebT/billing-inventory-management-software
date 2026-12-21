@@ -52,5 +52,6 @@ namespace WinFormsApp2.Models
         public Customer? Customer { get; set; }
 
         public ICollection<InvoiceDetail> InvoiceDetails { get; set; } = new List<InvoiceDetail>();
+        public ICollection<PaymentAllocation> PaymentAllocations { get; set; } = new List<PaymentAllocation>();
     }
 }

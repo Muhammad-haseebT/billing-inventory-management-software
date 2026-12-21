@@ -35,6 +35,16 @@
 
     <!-- appsettings.json reader -->
     <PackageReference Include="Microsoft.Extensions.Configuration.Json" Version="8.0.0" />
+    <!-- environment variable override (ConnectionStrings__DefaultConnection) -->
+    <PackageReference Include="Microsoft.Extensions.Configuration.EnvironmentVariables" Version="8.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Test project lives in its own folder and must not be compiled into the app -->
+    <Compile Remove="WinFormsApp2.Tests\**" />
+    <EmbeddedResource Remove="WinFormsApp2.Tests\**" />
+    <None Remove="WinFormsApp2.Tests\**" />
+    <Page Remove="WinFormsApp2.Tests\**" />
   </ItemGroup>
 
   <ItemGroup>

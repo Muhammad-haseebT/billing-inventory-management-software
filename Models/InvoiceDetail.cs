@@ -23,9 +23,9 @@ namespace WinFormsApp2.Models
         [Column("price", TypeName = "decimal(18,2)")]
         public decimal Price { get; set; }
 
-        /// <summary>Discount percentage (stored as float in DB).</summary>
-        [Column("discount")]
-        public double Discount { get; set; }
+        /// <summary>Discount percentage, stored as DECIMAL(5,2) (0..100).</summary>
+        [Column("discount", TypeName = "decimal(5,2)")]
+        public decimal Discount { get; set; }
 
         /// <summary>Total price after discount.</summary>
         [Column("tp", TypeName = "decimal(18,2)")]
@@ -34,6 +34,10 @@ namespace WinFormsApp2.Models
         [Column("cname")]
         [MaxLength(200)]
         public string Cname { get; set; } = string.Empty;
+
+        /// <summary>Purchase cost per unit at sale time (snapshot).</summary>
+        [Column("cost", TypeName = "decimal(18,2)")]
+        public decimal Cost { get; set; }
 
         // Navigation
         [ForeignKey(nameof(InvoiceId))]

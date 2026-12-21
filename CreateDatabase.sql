@@ -1,6 +1,11 @@
 -- ============================================================
--- AP_Project Database Creation Script
+-- AP_Project Database Creation Script (fresh install)
 -- SQL Server 2019+  |  Safe to run multiple times (idempotent)
+--
+-- This script builds the FINAL Phase 1 schema. Existing databases are
+-- upgraded with migrations\001_phase1.sql instead.
+-- No default user is seeded: the first user registers in the app
+-- (Register button on the login screen).
 -- ============================================================
 
 -- ----------------------------------------------------------------
@@ -126,6 +131,7 @@ GO
 -- Stores individual line items for each invoice.
 -- Composite PK: (invoiceid, Pname).
 -- Cascades delete from invoice so orphan lines are auto-removed.
+-- cost = purchase cost per unit at sale time (snapshot).
 -- ================================================================
 IF NOT EXISTS (
     SELECT 1
@@ -140,35 +146,122 @@ BEGIN
         Pname      NVARCHAR(200) NOT NULL,
         Qty        INT           NOT NULL,
         price      DECIMAL(18,2) NOT NULL,
-        discount   FLOAT         NOT NULL CONSTRAINT DF_invoicedetail_discount DEFAULT 0,
+        discount   DECIMAL(5,2)  NOT NULL CONSTRAINT DF_invoicedetail_discount DEFAULT 0,
         tp         DECIMAL(18,2) NOT NULL,
         cname      NVARCHAR(200) NOT NULL,
+        cost       DECIMAL(18,2) NOT NULL CONSTRAINT DF_invoicedetail_cost     DEFAULT 0,
 
-        CONSTRAINT PK_invoicedetail         PRIMARY KEY (invoiceid, Pname),
-        CONSTRAINT FK_invoicedetail_invoice FOREIGN KEY (invoiceid)
+        CONSTRAINT PK_invoicedetail             PRIMARY KEY (invoiceid, Pname),
+        CONSTRAINT FK_invoicedetail_invoice     FOREIGN KEY (invoiceid)
             REFERENCES dbo.invoice (id) ON DELETE CASCADE,
-        CONSTRAINT FK_invoicedetail_customer FOREIGN KEY (cname)
+        CONSTRAINT FK_invoicedetail_customer    FOREIGN KEY (cname)
+            REFERENCES dbo.customer (cname),
+        CONSTRAINT CK_invoicedetail_qty         CHECK (Qty > 0),
+        CONSTRAINT CK_invoicedetail_discount    CHECK (discount BETWEEN 0 AND 100)
+    );
+END
+GO
+
+-- ================================================================
+-- TABLE 6: payment
+-- One row per customer payment. is_migrated = 1 marks payments created
+-- by migrations\002_reconcile.sql from old customer-only receipts.
+-- ================================================================
+IF NOT EXISTS (
+    SELECT 1
+    FROM   INFORMATION_SCHEMA.TABLES
+    WHERE  TABLE_SCHEMA = 'dbo'
+      AND  TABLE_NAME   = 'payment'
+)
+BEGIN
+    CREATE TABLE dbo.payment
+    (
+        id          INT IDENTITY(1,1) NOT NULL,
+        cname       NVARCHAR(200)     NOT NULL,
+        amount      DECIMAL(18,2)     NOT NULL,
+        created_at  DATETIME          NOT NULL CONSTRAINT DF_payment_created_at DEFAULT GETDATE(),
+        is_migrated BIT               NOT NULL CONSTRAINT DF_payment_is_migrated  DEFAULT 0,
+
+        CONSTRAINT PK_payment          PRIMARY KEY (id),
+        CONSTRAINT FK_payment_customer FOREIGN KEY (cname)
             REFERENCES dbo.customer (cname)
     );
 END
 GO
 
 -- ================================================================
--- SEED DATA
--- All inserts are conditional so the script stays idempotent.
+-- TABLE 7: payment_allocation
+-- Links a payment to the invoices it paid.
 -- ================================================================
-
--- ----------------------------------------------------------------
--- accounts: one admin user
--- ----------------------------------------------------------------
 IF NOT EXISTS (
-    SELECT 1 FROM dbo.accounts WHERE Username = N'admin'
+    SELECT 1
+    FROM   INFORMATION_SCHEMA.TABLES
+    WHERE  TABLE_SCHEMA = 'dbo'
+      AND  TABLE_NAME   = 'payment_allocation'
 )
 BEGIN
-    INSERT INTO dbo.accounts (Username, Password)
-    VALUES (N'admin', N'Admin@123');
+    CREATE TABLE dbo.payment_allocation
+    (
+        payment_id INT           NOT NULL,
+        invoiceid  INT           NOT NULL,
+        amount     DECIMAL(18,2) NOT NULL,
+
+        CONSTRAINT PK_payment_allocation           PRIMARY KEY (payment_id, invoiceid),
+        CONSTRAINT FK_payment_allocation_payment   FOREIGN KEY (payment_id)
+            REFERENCES dbo.payment (id),
+        CONSTRAINT FK_payment_allocation_invoice   FOREIGN KEY (invoiceid)
+            REFERENCES dbo.invoice (id)
+    );
 END
 GO
+
+-- ================================================================
+-- TABLE 8: schema_version
+-- ================================================================
+IF NOT EXISTS (
+    SELECT 1
+    FROM   INFORMATION_SCHEMA.TABLES
+    WHERE  TABLE_SCHEMA = 'dbo'
+      AND  TABLE_NAME   = 'schema_version'
+)
+BEGIN
+    CREATE TABLE dbo.schema_version
+    (
+        version    INT      NOT NULL,
+        applied_at DATETIME NOT NULL CONSTRAINT DF_schema_version_applied_at DEFAULT GETDATE(),
+
+        CONSTRAINT PK_schema_version PRIMARY KEY (version)
+    );
+END
+GO
+
+-- ================================================================
+-- Indexes
+-- ================================================================
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID(N'dbo.invoice') AND name = N'IX_invoice_customer_name')
+    CREATE INDEX IX_invoice_customer_name ON dbo.invoice (customer_name);
+GO
+
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID(N'dbo.invoice') AND name = N'IX_invoice_date')
+    CREATE INDEX IX_invoice_date ON dbo.invoice ([date]);
+GO
+
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID(N'dbo.invoicedetail') AND name = N'IX_invoicedetail_cname')
+    CREATE INDEX IX_invoicedetail_cname ON dbo.invoicedetail (cname);
+GO
+
+-- ================================================================
+-- SCHEMA VERSION (v1 = Phase 1 final schema)
+-- ================================================================
+IF NOT EXISTS (SELECT 1 FROM dbo.schema_version WHERE version = 1)
+    INSERT INTO dbo.schema_version (version) VALUES (1);
+GO
+
+-- ================================================================
+-- SEED DATA
+-- All inserts are conditional so the script stays idempotent.
+-- No account is seeded: the first user registers in the app.
+-- ================================================================
 
 -- ----------------------------------------------------------------
 -- products: 3 sample items
