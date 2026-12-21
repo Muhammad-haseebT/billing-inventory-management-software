@@ -56,6 +56,8 @@ namespace WinFormsApp2
         string _filePath = string.Empty;
         int    _invoiceId = 0;  // currently active invoice id (for edit mode)
         bool   _isSaving  = false;
+        decimal _editReceived = 0m;
+        string _lastPdfError = string.Empty;
 
         // ── Initialization ───────────────────────────────────────────────────
 
@@ -123,6 +125,7 @@ namespace WinFormsApp2
         /// </summary>
         private bool GenerateInvoice(string customerName, string invoiceType, int invoiceNo)
         {
+            _lastPdfError = string.Empty;
             _filePath = SaleService.InvoicePdfPath(invoiceNo);
             string folderPath = Path.GetDirectoryName(_filePath)!;
 
@@ -143,8 +146,7 @@ namespace WinFormsApp2
             catch (Exception ex)
             {
                 if (pdfDoc.IsOpen()) pdfDoc.Close();
-                MessageBox.Show($"Error generating invoice: {ex.Message}", "Error",
-                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+                _lastPdfError = ex.Message;
                 return false;
             }
         }
@@ -319,6 +321,56 @@ namespace WinFormsApp2
             return true;
         }
 
+        // ── Saving guards and reset ──────────────────────────────────────────
+
+        /// <summary>
+        /// Disables Sell, Save Edit, row buttons and inputs while a save is running
+        /// (BUG-016). The finally block always calls this with false.
+        /// </summary>
+        private void SetSaving(bool saving)
+        {
+            _isSaving = saving;
+            btnSell.Enabled = !saving && _invoiceId == 0;
+            iconButton5.Enabled = !saving && _invoiceId != 0;
+            iconButton2.Enabled = !saving;
+            iconButton3.Enabled = false;
+            iconButton4.Enabled = !saving;
+            dataGridView1.Enabled = !saving;
+            textBox1.Enabled = !saving && _invoiceId == 0;
+        }
+
+        private bool TrySaveInvoicePath(int invoiceId, string path)
+        {
+            try
+            {
+                SaleService.SaveInvoicePath(invoiceId, path);
+                _filePath = path;
+                return true;
+            }
+            catch (Exception ex)
+            {
+                _lastPdfError = ex.InnerException?.Message ?? ex.Message;
+                return false;
+            }
+        }
+
+        private void ResetAfterSale()
+        {
+            dataGridView1.Rows.Clear();
+            textBox8.Text = "0";
+            textBox10.Text = string.Empty;
+            _invoiceId = 0;
+            _editReceived = 0m;
+            textBox1.Enabled = true;
+            LoadProductNames();
+            if (comboBox1.Items.Count > 0)
+            {
+                comboBox1.SelectedIndex = 0;
+                IndChange(comboBox1.SelectedItem!.ToString()!);
+            }
+            CalcProfit();
+        }
+
         // ── Customer Existence Check ─────────────────────────────────────────
 
         /// <summary>
@@ -362,29 +414,29 @@ namespace WinFormsApp2
             if (!TryReadCart(out var lines)) return;
             if (!TryReadReceived(out decimal received)) return;
 
-            if (!CheckCustomerContinue(customerName))
-            {
-                textBox1.Focus();
-                return;
-            }
-
-            _isSaving = true;
-            btnSell.Enabled = false;
+            SetSaving(true);
             try
             {
+                if (!CheckCustomerContinue(customerName))
+                {
+                    textBox1.Focus();
+                    return;
+                }
+
                 SaleResult result = SaleService.CreateSale(customerName, lines, received);
                 _invoiceId = result.InvoiceId;
                 _sale = result.Sale;
                 _profit = result.Profit;
 
-                // PDF is written only after the database transaction commits.
+                // PDF is generated and invoice_path is saved only after the commit.
                 string invoiceType = comboBox2.SelectedItem?.ToString() ?? "Estimated Invoice";
-                bool pdfOk = GenerateInvoice(customerName, invoiceType, result.InvoiceId);
+                bool pdfOk = GenerateInvoice(customerName, invoiceType, result.InvoiceId)
+                             && TrySaveInvoicePath(result.InvoiceId, result.InvoicePath);
 
                 if (!pdfOk)
                 {
-                    MessageBox.Show("Sale recorded successfully, but the invoice PDF was not generated.",
-                        "Success", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    MessageBox.Show("Sale saved, PDF failed.", "Sale Saved",
+                        MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 }
                 else
                 {
@@ -398,18 +450,7 @@ namespace WinFormsApp2
                         PrintInvoice();
                 }
 
-                // ── Reset UI ─────────────────────────────────────────────────
-                dataGridView1.Rows.Clear();
-                textBox10.Text = string.Empty;
-                _invoiceId = 0;
-                iconButton5.Enabled = false;
-                LoadProductNames();
-                if (comboBox1.Items.Count > 0)
-                {
-                    comboBox1.SelectedIndex = 0;
-                    IndChange(comboBox1.SelectedItem!.ToString()!);
-                }
-                CalcProfit();
+                ResetAfterSale();
             }
             catch (ValidationException ex)
             {
@@ -418,14 +459,13 @@ namespace WinFormsApp2
             }
             catch (Exception ex)
             {
-                string msg = ex.InnerException?.Message ?? ex.Message;
-                MessageBox.Show($"Error: {msg}", "Error",
+                _lastPdfError = ex.InnerException?.Message ?? ex.Message;
+                MessageBox.Show("Sale could not be saved. Nothing was changed.", "Error",
                     MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
             finally
             {
-                _isSaving = false;
-                btnSell.Enabled = true;
+                SetSaving(false);
             }
         }
 
@@ -693,6 +733,7 @@ namespace WinFormsApp2
 
         private void dataGridView1_CellContentClick(object sender, DataGridViewCellEventArgs e)
         {
+            if (_isSaving) return;
             if (e.RowIndex < 0) return;
 
             // Delete button (column index 5)
@@ -721,6 +762,7 @@ namespace WinFormsApp2
 
         private void iconButton3_Click(object sender, EventArgs e)
         {
+            if (_isSaving) return;
             if (comboBox1.SelectedItem is null) return;
 
             foreach (DataGridViewRow row in dataGridView1.Rows)
@@ -791,7 +833,7 @@ namespace WinFormsApp2
                 var invoice = ctx.Invoices.FirstOrDefault(i => i.Id == invoiceId);
                 if (invoice is null)
                 {
-                    MessageBox.Show($"Invoice {invoiceId} was not found.", "Invoice Not Found",
+                    MessageBox.Show("Invoice not found.", "Invoice Not Found",
                         MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     return;
                 }
@@ -802,7 +844,9 @@ namespace WinFormsApp2
 
                 dataGridView1.Rows.Clear();
                 textBox1.Text = invoice.CustomerName;
-                textBox9.Text = invoice.Receive.ToString();
+                textBox1.Enabled = false; // customer name is locked in edit mode
+                textBox9.Text = invoice.Receive.ToString("0.00");
+                _editReceived = invoice.Receive;
                 _invoiceId = invoiceId;
 
                 foreach (var d in details)
@@ -811,7 +855,7 @@ namespace WinFormsApp2
                         d.Pname,
                         d.Qty.ToString(),
                         d.Price.ToString(),
-                        Convert.ToDecimal(d.Discount).ToString(),
+                        d.Discount.ToString(),
                         d.Tp.ToString()
                     );
                 }
@@ -843,30 +887,28 @@ namespace WinFormsApp2
                 return;
             }
 
-            string customerName = textBox1.Text.Trim();
-            if (string.IsNullOrEmpty(customerName))
-            {
-                MessageBox.Show("Please enter the customer's name.", "Validation Error",
-                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return;
-            }
+            // An empty received box keeps the amount already received.
+            if (string.IsNullOrWhiteSpace(textBox9.Text) && _editReceived > 0)
+                textBox9.Text = _editReceived.ToString("0.00");
 
             if (!TryReadCart(out var lines)) return;
             if (!TryReadReceived(out decimal received)) return;
 
-            _isSaving = true;
-            iconButton5.Enabled = false;
+            string customerName = textBox1.Text.Trim();
+
+            SetSaving(true);
             try
             {
                 SaleResult result = SaleService.UpdateSale(invoiceId, customerName, lines, received);
                 _invoiceId = result.InvoiceId;
 
                 string invoiceType = comboBox2.SelectedItem?.ToString() ?? "Estimated Invoice";
-                bool pdfOk = GenerateInvoice(customerName, invoiceType, result.InvoiceId);
+                bool pdfOk = GenerateInvoice(customerName, invoiceType, result.InvoiceId)
+                             && TrySaveInvoicePath(result.InvoiceId, result.InvoicePath);
 
                 if (!pdfOk)
                 {
-                    MessageBox.Show("Invoice saved, but the PDF was not regenerated.", "Success",
+                    MessageBox.Show("Invoice saved, PDF failed.", "Invoice Saved",
                         MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 }
                 else
@@ -881,36 +923,22 @@ namespace WinFormsApp2
                         PrintInvoice();
                 }
 
-                dataGridView1.Rows.Clear();
-                textBox1.Text   = string.Empty;
-                textBox10.Text  = string.Empty;
-                textBox8.Text   = "0";
-                _invoiceId = 0;
-                btnSell.Enabled     = true;
-                LoadProductNames();
-                if (comboBox1.Items.Count > 0)
-                {
-                    comboBox1.SelectedIndex = 0;
-                    IndChange(comboBox1.SelectedItem!.ToString()!);
-                }
-                CalcProfit();
+                ResetAfterSale();
             }
             catch (ValidationException ex)
             {
                 MessageBox.Show(ex.Message, "Validation Error",
                     MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                iconButton5.Enabled = true;
             }
             catch (Exception ex)
             {
-                string msg = ex.InnerException?.Message ?? ex.Message;
-                MessageBox.Show($"Error saving invoice: {msg}", "Error",
+                _lastPdfError = ex.InnerException?.Message ?? ex.Message;
+                MessageBox.Show("Invoice could not be saved. Nothing was changed.", "Error",
                     MessageBoxButtons.OK, MessageBoxIcon.Error);
-                iconButton5.Enabled = true;
             }
             finally
             {
-                _isSaving = false;
+                SetSaving(false);
             }
         }
 
@@ -965,6 +993,9 @@ namespace WinFormsApp2
             string invoiceType = comboBox2.SelectedItem?.ToString() ?? "Estimated Invoice";
             if (GenerateInvoice(textBox1.Text, invoiceType, previewId))
                 ShowPDFPreview();
+            else
+                MessageBox.Show("Invoice PDF could not be generated.", "Preview Error",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
         }
 
         private void textBox9_TextChanged(object sender, EventArgs e) { }

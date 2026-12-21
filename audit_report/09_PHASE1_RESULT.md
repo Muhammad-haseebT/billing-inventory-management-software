@@ -106,3 +106,80 @@ Tests: `Migration001_AddsSchema_BackfillsCost_AndIsIdempotent`,
   `paid_later` larger than outstanding (old header or corrected lines).
 - CHECK constraints from 001 are added WITH NOCHECK (existing bad rows stay; new rows
   are checked). Fresh `CreateDatabase.sql` creates them as normal trusted checks.
+
+---
+
+## Session 2 — SaleService (sale + edit)
+
+### Files changed in Session 2
+
+- `Services/SaleService.cs`:
+  - Create: one context + one Serializable transaction. Order: locked invoice id
+    (`MAX(id)+1 WITH (UPDLOCK, HOLDLOCK)`), customer, invoice header (`invoice_path`
+    NULL), lines with cost snapshot, `SaveChanges`, conditional stock update
+    (`WHERE name=@name AND qty>=@n`), commit. Stock failure names the product,
+    requested qty and available qty. `received` validated `0 <= received <= total`.
+  - Edit: one context + one transaction. Customer name is locked (changing it is
+    rejected). Restores old stock, replaces lines, recomputes totals with old line
+    costs for existing products (new products use current cost), recomputes header
+    `sale/purchase/profit/credit`, applies differences to customer
+    sale/credit/recieved, deducts new stock with the same conditional update, commit.
+    Blocks the edit when the new total is less than the already received amount, or
+    when received is less than already received. `invoice_path` is not changed before
+    commit.
+  - New `SaveInvoicePath(invoiceId, path)`: one context + one transaction, called by
+    the form only after the PDF file is generated.
+- `sell.cs`:
+  - `SetSaving` disables Sell, Save Edit, Add to cart, row buttons (`dataGridView1`),
+    Load and customer name during a save; always re-enabled in `finally` (BUG-016).
+  - PDF generation and `invoice_path` save happen only after commit. PDF/path failure
+    shows "Sale saved, PDF failed." / "Invoice saved, PDF failed." and does not undo
+    or repeat the sale. Error message box removed from `GenerateInvoice`.
+  - Edit mode disables the customer name text box, loads received with 2 decimals,
+    and an empty received box keeps the old received amount. Customer rename is also
+    rejected in the service.
+  - Loading a missing invoice shows "Invoice not found." and changes nothing else.
+  - Discount read back as decimal (`d.Discount`); preview failure shows a message.
+  - Literal `\n` save dialog text was already correct in `bc48881` (checked in code).
+  - Product combo filter was already `Qty > 0` (from `bc48881`, checked in code).
+- `WinFormsApp2.Tests/SaleServiceTests.cs` (new): 11 tests (a-h plus validation, extra
+  cash, missing invoice and line-step failure).
+- `audit_report/09_PHASE1_RESULT.md` (this section).
+
+### Verification (real output)
+
+`dotnet build WinFormsApp2.sln -v minimal`:
+```
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+```
+
+`dotnet test WinFormsApp2.Tests/WinFormsApp2.Tests.csproj --no-build -v minimal`:
+```
+Passed!  - Failed:     0, Passed:    17, Skipped:     0, Total:    17, Duration: 2 s - WinFormsApp2.Tests.dll (net8.0)
+```
+
+Tests added: `CreateSale_Normal_SavesStockHeaderLinesCustomer_AndPathAfterCommit`,
+`CreateSale_LineInsertFailure_RollsBackEverything`,
+`CreateSale_InsufficientStock_RejectedWithClearResult_NothingSaved`,
+`CreateSale_TwoParallelSalesOfLastUnits_ExactlyOneSucceeds`,
+`CreateSale_ParallelSales_UniqueInvoiceNumbersWithoutGaps`,
+`UpdateSale_FiveToTwo_UpdatesStockHeaderAndCustomer`,
+`UpdateSale_ExtraCash_IsAddedToReceived`,
+`UpdateSale_BelowReceivedAmount_BlockedAndNothingChanged`,
+`UpdateSale_ProductCostChange_DoesNotAlterOldInvoiceProfit`,
+`UpdateSale_MissingInvoice_ThrowsInvoiceNotFound`,
+`ServiceValidation_RejectsBadInput_AndSavesNothing`.
+
+### Session 2 open problems / notes
+
+- `sell.cs` PDF generation/print flow and button enabling in the real UI are
+  **UNVERIFIED** (GUI not launched; the service behind it is tested).
+- "Failure at lines step" is injected with a temporary SQL trigger in the test
+  database (a real DB failure after customer/header save); rollback verified.
+- Extra cash entered while editing updates invoice/customer receive directly; it does
+  not write a `payment` row (not requested for Session 2). Note for review.
+- The parallel sale tests rely on the Serializable transaction + UPDLOCK/HOLDLOCK;
+  passed with 3 concurrent sales getting ids 1,2,3 and no gaps.
+- Conflict note: `Services/PaymentService.cs` was not touched in Session 2.
