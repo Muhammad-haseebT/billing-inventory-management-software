@@ -363,3 +363,6 @@ MigrationBackup/
 FodyWeavers.xsd
 # Local secrets (never commit real connection strings)
 appsettings.json
+
+# Application log files
+logs/

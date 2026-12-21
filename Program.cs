@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Configuration;
 using WinFormsApp2.Data;
+using WinFormsApp2.Services;
 
 namespace WinFormsApp2
 {
@@ -12,27 +13,24 @@ namespace WinFormsApp2
         static void Main()
         {
             // ── Global error handlers ────────────────────────────────────────
-            // Catches unhandled exceptions on the UI thread and shows a friendly dialog
-            // instead of the default Windows crash report.
+            // Full details go to logs\app.log; dialogs show a generic message + error id.
             Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
             Application.ThreadException += (s, e) =>
             {
+                string errorId = AppLog.Error("Unhandled UI thread error", e.Exception);
                 MessageBox.Show(
-                    e.Exception.Message,
+                    $"An unexpected error occurred.\n\nError ID: {errorId}",
                     "Unhandled Error",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error);
             };
 
-            // Catches unhandled exceptions on background threads (last-resort logging).
             AppDomain.CurrentDomain.UnhandledException += (s, e) =>
             {
-                string msg = e.ExceptionObject is Exception ex
-                    ? ex.Message
-                    : e.ExceptionObject?.ToString() ?? "Unknown error";
-
+                var ex = e.ExceptionObject as Exception;
+                string errorId = AppLog.Error("Unhandled background thread error", ex);
                 MessageBox.Show(
-                    $"A fatal error occurred:\n{msg}",
+                    $"A fatal error occurred.\n\nError ID: {errorId}",
                     "Fatal Error",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error);
@@ -57,18 +55,22 @@ namespace WinFormsApp2
                 // Initialize the database service once for the whole application lifetime
                 DatabaseService.Initialize(connectionString);
 
-                // Refuse to start on an old schema (BUG: schema drift guard).
+                // Refuse to start on an old schema.
                 SchemaCheck.EnsureSchemaVersion();
             }
             catch (InvalidOperationException ex)
             {
+                // Expected startup messages (missing config, old schema, DB down) are safe to show.
+                if (ex.InnerException is not null)
+                    AppLog.Error("Startup database or schema check failed", ex);
                 MessageBox.Show(ex.Message, "Startup Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 return;
             }
-            catch (Exception)
+            catch (Exception ex)
             {
+                string errorId = AppLog.Error("Startup failed", ex);
                 MessageBox.Show(
-                    "Cannot connect to the database. Please check your connection settings.",
+                    $"The application could not start.\n\nError ID: {errorId}",
                     "Startup Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 return;
             }

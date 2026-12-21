@@ -55,7 +55,8 @@ namespace WinFormsApp2
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Error loading products: {ex.Message}", "Error",
+                string errorId = AppLog.Error("Loading products for stock failed", ex);
+                MessageBox.Show($"Could not load products.\n\nError ID: {errorId}", "Error",
                     MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
@@ -105,8 +106,8 @@ namespace WinFormsApp2
             }
             catch (Exception ex)
             {
-                string msg = ex.InnerException?.Message ?? ex.Message;
-                MessageBox.Show($"Error updating product: {msg}", "Error",
+                string errorId = AppLog.Error("Updating product stock failed", ex);
+                MessageBox.Show($"The product could not be updated.\n\nError ID: {errorId}", "Error",
                     MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
@@ -135,7 +136,8 @@ namespace WinFormsApp2
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Error loading product: {ex.Message}", "Error",
+                string errorId = AppLog.Error("Loading product detail failed", ex);
+                MessageBox.Show($"Could not load the product.\n\nError ID: {errorId}", "Error",
                     MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }

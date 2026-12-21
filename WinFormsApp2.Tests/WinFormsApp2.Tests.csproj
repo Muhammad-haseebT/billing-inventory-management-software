@@ -22,6 +22,7 @@
   <ItemGroup>
     <None Include="..\migrations\*.sql" Link="sql\migrations\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\tests\old_schema.sql" Link="sql\old_schema.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\CreateDatabase.sql" Link="sql\CreateDatabase.sql" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

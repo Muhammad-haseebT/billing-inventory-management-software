@@ -1,5 +1,6 @@
 using WinFormsApp2.Data;
 using WinFormsApp2.Models;
+using WinFormsApp2.Services;
 
 
 namespace WinFormsApp2
@@ -49,7 +50,8 @@ namespace WinFormsApp2
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Error loading data: {ex.Message}", "Error",
+                string errorId = AppLog.Error("Loading invoices failed", ex);
+                MessageBox.Show($"Could not load invoices.\n\nError ID: {errorId}", "Error",
                     MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
@@ -143,7 +145,8 @@ namespace WinFormsApp2
             }
             catch (Exception ex)
             {
-                MessageBox.Show(ex.Message, "Error",
+                string errorId = AppLog.Error("Searching invoices failed", ex);
+                MessageBox.Show($"Could not search invoices.\n\nError ID: {errorId}", "Error",
                     MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }

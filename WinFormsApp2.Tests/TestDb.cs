@@ -61,8 +61,8 @@ public static class TestDb
         return (T)Convert.ChangeType(value, typeof(T));
     }
 
-    /// <summary>Drops all app tables and recreates the pre-Phase-1 schema in AP_Project_Test.</summary>
-    public static void ResetToOldSchema()
+    /// <summary>Drops all app tables in AP_Project_Test.</summary>
+    public static void DropAllTables()
     {
         Execute(@"
 IF OBJECT_ID(N'dbo.payment_allocation', N'U') IS NOT NULL DROP TABLE dbo.payment_allocation;
@@ -73,10 +73,74 @@ IF OBJECT_ID(N'dbo.customer', N'U') IS NOT NULL DROP TABLE dbo.customer;
 IF OBJECT_ID(N'dbo.product', N'U') IS NOT NULL DROP TABLE dbo.product;
 IF OBJECT_ID(N'dbo.accounts', N'U') IS NOT NULL DROP TABLE dbo.accounts;
 IF OBJECT_ID(N'dbo.schema_version', N'U') IS NOT NULL DROP TABLE dbo.schema_version;");
+    }
+
+    /// <summary>Drops all app tables and recreates the pre-Phase-1 schema in AP_Project_Test.</summary>
+    public static void ResetToOldSchema()
+    {
+        DropAllTables();
 
         string schema = File.ReadAllText(SqlPath("old_schema.sql"));
         foreach (string batch in SplitBatches(schema))
             Execute(batch);
+    }
+
+    /// <summary>
+    /// Runs CreateDatabase.sql against AP_Project_Test without its CREATE DATABASE
+    /// and USE batches (those target AP_Project and are never executed here).
+    /// </summary>
+    public static void ApplyFreshInstallScript()
+    {
+        string script = File.ReadAllText(SqlPath("CreateDatabase.sql"));
+        foreach (string batch in SplitBatches(script))
+        {
+            string trimmed = batch.TrimStart();
+            if (Regex.IsMatch(trimmed, @"^USE\s+", RegexOptions.IgnoreCase)) continue;
+            if (Regex.IsMatch(trimmed, @"CREATE\s+DATABASE", RegexOptions.IgnoreCase)) continue;
+            Execute(batch);
+        }
+    }
+
+    /// <summary>Schema metadata fingerprint (tables, columns, indexes, keys, checks, defaults).</summary>
+    public static string SchemaFingerprint()
+    {
+        var sb = new StringBuilder();
+        AppendRows(sb, "table",
+            "SELECT name FROM sys.tables WHERE schema_id = SCHEMA_ID(N'dbo') ORDER BY name");
+        AppendRows(sb, "column", @"
+SELECT t.name, c.name, ty.name, c.max_length, c.precision, c.scale, c.is_nullable
+FROM sys.tables t
+JOIN sys.columns c ON c.object_id = t.object_id
+JOIN sys.types ty ON ty.user_type_id = c.user_type_id
+WHERE t.schema_id = SCHEMA_ID(N'dbo')
+ORDER BY t.name, c.name");
+        AppendRows(sb, "index", @"
+SELECT t.name, i.name, i.is_unique, i.is_primary_key
+FROM sys.tables t
+JOIN sys.indexes i ON i.object_id = t.object_id
+WHERE t.schema_id = SCHEMA_ID(N'dbo') AND i.name IS NOT NULL
+ORDER BY t.name, i.name");
+        AppendRows(sb, "check", @"
+SELECT t.name, cc.name
+FROM sys.check_constraints cc
+JOIN sys.tables t ON t.object_id = cc.parent_object_id
+WHERE t.schema_id = SCHEMA_ID(N'dbo')
+ORDER BY t.name, cc.name");
+        AppendRows(sb, "fk", @"
+SELECT fk.name, tp.name, tr.name
+FROM sys.foreign_keys fk
+JOIN sys.tables tp ON tp.object_id = fk.parent_object_id
+JOIN sys.tables tr ON tr.object_id = fk.referenced_object_id
+WHERE tp.schema_id = SCHEMA_ID(N'dbo')
+ORDER BY fk.name");
+        AppendRows(sb, "default", @"
+SELECT t.name, c.name, dc.name
+FROM sys.default_constraints dc
+JOIN sys.tables t ON t.object_id = dc.parent_object_id
+JOIN sys.columns c ON c.object_id = dc.parent_object_id AND c.column_id = dc.parent_column_id
+WHERE t.schema_id = SCHEMA_ID(N'dbo')
+ORDER BY t.name, c.name");
+        return sb.ToString();
     }
 
     /// <summary>Old schema + migrations\001_phase1.sql. Also initializes DatabaseService.</summary>

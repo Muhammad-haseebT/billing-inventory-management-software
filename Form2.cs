@@ -2,6 +2,7 @@ using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using WinFormsApp2.Data;
 using WinFormsApp2.Models;
+using WinFormsApp2.Services;
 
 namespace WinFormsApp2
 {
@@ -92,7 +93,8 @@ namespace WinFormsApp2
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Registration error: {ex.Message}", "Error",
+                string errorId = AppLog.Error("Registration failed", ex);
+                MessageBox.Show($"Registration could not be completed.\n\nError ID: {errorId}", "Error",
                     MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
@@ -124,10 +126,11 @@ namespace WinFormsApp2
                 ctx.Database.OpenConnection();
                 ctx.Database.CloseConnection();
             }
-            catch (Exception)
+            catch (Exception ex)
             {
+                string errorId = AppLog.Error("Register screen database check failed", ex);
                 MessageBox.Show(
-                    "Cannot connect to database. Please check your connection settings.",
+                    $"Cannot connect to database. Please check your connection settings.\n\nError ID: {errorId}",
                     "Database Error",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error);

@@ -59,6 +59,9 @@ namespace WinFormsApp2
         decimal _editReceived = 0m;
         string _lastPdfError = string.Empty;
 
+        private string ErrorIdSuffix =>
+            string.IsNullOrEmpty(_lastPdfError) ? string.Empty : $"\n\nError ID: {_lastPdfError}";
+
         // ── Initialization ───────────────────────────────────────────────────
 
         private void LoadInvoiceTypes()
@@ -100,7 +103,8 @@ namespace WinFormsApp2
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Error loading data: {ex.Message}", "Error",
+                string errorId = AppLog.Error("Loading products for sale failed", ex);
+                MessageBox.Show($"Could not load products.\n\nError ID: {errorId}", "Error",
                     MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
@@ -146,7 +150,7 @@ namespace WinFormsApp2
             catch (Exception ex)
             {
                 if (pdfDoc.IsOpen()) pdfDoc.Close();
-                _lastPdfError = ex.Message;
+                _lastPdfError = AppLog.Error("Invoice PDF generation failed", ex);
                 return false;
             }
         }
@@ -275,7 +279,8 @@ namespace WinFormsApp2
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Error reading the cart: {ex.Message}", "Error",
+                string errorId = AppLog.Error("Reading cart failed", ex);
+                MessageBox.Show($"Could not read the cart.\n\nError ID: {errorId}", "Error",
                     MessageBoxButtons.OK, MessageBoxIcon.Error);
                 lines.Clear();
                 return false;
@@ -349,7 +354,7 @@ namespace WinFormsApp2
             }
             catch (Exception ex)
             {
-                _lastPdfError = ex.InnerException?.Message ?? ex.Message;
+                _lastPdfError = AppLog.Error("Saving invoice path failed", ex);
                 return false;
             }
         }
@@ -435,7 +440,7 @@ namespace WinFormsApp2
 
                 if (!pdfOk)
                 {
-                    MessageBox.Show("Sale saved, PDF failed.", "Sale Saved",
+                    MessageBox.Show($"Sale saved, PDF failed.{ErrorIdSuffix}", "Sale Saved",
                         MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 }
                 else
@@ -459,8 +464,8 @@ namespace WinFormsApp2
             }
             catch (Exception ex)
             {
-                _lastPdfError = ex.InnerException?.Message ?? ex.Message;
-                MessageBox.Show("Sale could not be saved. Nothing was changed.", "Error",
+                _lastPdfError = AppLog.Error("Sale save failed", ex);
+                MessageBox.Show($"Sale could not be saved. Nothing was changed.{ErrorIdSuffix}", "Error",
                     MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
             finally
@@ -498,7 +503,8 @@ namespace WinFormsApp2
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Print error: {ex.Message}", "Print Error",
+                string errorId = AppLog.Error("Invoice print failed", ex);
+                MessageBox.Show($"The invoice could not be printed.\n\nError ID: {errorId}", "Print Error",
                     MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
@@ -544,7 +550,8 @@ namespace WinFormsApp2
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Error loading data: {ex.Message}", "Error",
+                string errorId = AppLog.Error("Loading product details failed", ex);
+                MessageBox.Show($"Could not load product details.\n\nError ID: {errorId}", "Error",
                     MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
@@ -720,7 +727,8 @@ namespace WinFormsApp2
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Error calculating profit: {ex.Message}", "Error",
+                string errorId = AppLog.Error("Calculating cart totals failed", ex);
+                MessageBox.Show($"Could not calculate the total.\n\nError ID: {errorId}", "Error",
                     MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
@@ -866,7 +874,8 @@ namespace WinFormsApp2
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Error loading invoice: {ex.Message}", "Error",
+                string errorId = AppLog.Error("Loading invoice for edit failed", ex);
+                MessageBox.Show($"Could not load the invoice.\n\nError ID: {errorId}", "Error",
                     MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
@@ -908,7 +917,7 @@ namespace WinFormsApp2
 
                 if (!pdfOk)
                 {
-                    MessageBox.Show("Invoice saved, PDF failed.", "Invoice Saved",
+                    MessageBox.Show($"Invoice saved, PDF failed.{ErrorIdSuffix}", "Invoice Saved",
                         MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 }
                 else
@@ -932,8 +941,8 @@ namespace WinFormsApp2
             }
             catch (Exception ex)
             {
-                _lastPdfError = ex.InnerException?.Message ?? ex.Message;
-                MessageBox.Show("Invoice could not be saved. Nothing was changed.", "Error",
+                _lastPdfError = AppLog.Error("Invoice save failed", ex);
+                MessageBox.Show($"Invoice could not be saved. Nothing was changed.{ErrorIdSuffix}", "Error",
                     MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
             finally
@@ -994,7 +1003,7 @@ namespace WinFormsApp2
             if (GenerateInvoice(textBox1.Text, invoiceType, previewId))
                 ShowPDFPreview();
             else
-                MessageBox.Show("Invoice PDF could not be generated.", "Preview Error",
+                MessageBox.Show($"Invoice PDF could not be generated.{ErrorIdSuffix}", "Preview Error",
                     MessageBoxButtons.OK, MessageBoxIcon.Warning);
         }
 

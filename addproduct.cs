@@ -110,8 +110,8 @@ namespace WinFormsApp2
             }
             catch (Exception ex)
             {
-                string msg = ex.InnerException?.Message ?? ex.Message;
-                MessageBox.Show($"Error adding product: {msg}", "Error",
+                string errorId = AppLog.Error("Adding product failed", ex);
+                MessageBox.Show($"The product could not be added.\n\nError ID: {errorId}", "Error",
                     MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }

@@ -6,6 +6,8 @@ namespace WinFormsApp2
 {
     public partial class upledger : UserControl
     {
+        private bool _isSaving = false;
+
         public upledger()
         {
             InitializeComponent();
@@ -73,17 +75,20 @@ namespace WinFormsApp2
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Error loading data: {ex.Message}", "Error",
+                string errorId = AppLog.Error("Loading customers for payment failed", ex);
+                MessageBox.Show($"Could not load customers.\n\nError ID: {errorId}", "Error",
                     MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
 
         /// <summary>
-        /// Records a payment: reduces credit, increases recieved by the entered amount.
-        /// Also allocates the payment to unpaid invoices so both ledgers agree.
+        /// Records a payment: delegates to PaymentService, which allocates the payment
+        /// to unpaid invoices so both ledgers agree.
         /// </summary>
         private void iconButton1_Click(object sender, EventArgs e)
         {
+            if (_isSaving) return;
+
             if (comboBox1.SelectedItem is null)
             {
                 MessageBox.Show("Please select a customer.", "Validation Error",
@@ -105,9 +110,11 @@ namespace WinFormsApp2
                 return;
             }
 
+            _isSaving = true;
+            iconButton1.Enabled = false;
             try
             {
-                PaymentService.RecordPayment(comboBox1.SelectedItem.ToString()!, amount);
+                PaymentService.RecordPayment(comboBox1.SelectedItem.ToString(), amount);
 
                 MessageBox.Show("Data updated successfully", "Success",
                     MessageBoxButtons.OK, MessageBoxIcon.Information);
@@ -121,9 +128,14 @@ namespace WinFormsApp2
             }
             catch (Exception ex)
             {
-                string msg = ex.InnerException?.Message ?? ex.Message;
-                MessageBox.Show($"Error updating data: {msg}", "Error",
-                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+                string errorId = AppLog.Error("Payment save failed", ex);
+                MessageBox.Show($"Payment could not be saved. Nothing was changed.\n\nError ID: {errorId}",
+                    "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+            finally
+            {
+                _isSaving = false;
+                iconButton1.Enabled = true;
             }
         }
 
@@ -149,7 +161,8 @@ namespace WinFormsApp2
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Error loading data: {ex.Message}", "Error",
+                string errorId = AppLog.Error("Loading customer credit failed", ex);
+                MessageBox.Show($"Could not load the customer credit.\n\nError ID: {errorId}", "Error",
                     MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
