@@ -1,5 +1,6 @@
 using FontAwesome.Sharp;
 using WinFormsApp2.Data;
+using WinFormsApp2.Services;
 
 namespace WinFormsApp2
 {
@@ -48,9 +49,6 @@ namespace WinFormsApp2
                 comboBox1.SelectedIndex = 0;
         }
 
-        // Cached credit/recieved for the currently selected customer
-        double _credit = 0, _recieve = 0;
-
         /// <summary>
         /// Loads all customer names into the combo box.
         /// </summary>
@@ -81,71 +79,50 @@ namespace WinFormsApp2
         }
 
         /// <summary>
-        /// Reads the current credit and recieved values for the selected customer.
-        /// </summary>
-        private void SaveCreditValues()
-        {
-            if (comboBox1.SelectedItem is null) return;
-
-            try
-            {
-                using var ctx = DatabaseService.CreateContext();
-                var customer = ctx.Customers.Find(comboBox1.SelectedItem.ToString());
-
-                if (customer is not null)
-                {
-                    _credit  = (double)customer.Credit;
-                    _recieve = (double)customer.Recieved;
-                }
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show($"Error loading data: {ex.Message}", "Error",
-                    MessageBoxButtons.OK, MessageBoxIcon.Error);
-            }
-        }
-
-        /// <summary>
         /// Records a payment: reduces credit, increases recieved by the entered amount.
+        /// Also allocates the payment to unpaid invoices so both ledgers agree.
         /// </summary>
         private void iconButton1_Click(object sender, EventArgs e)
         {
+            if (comboBox1.SelectedItem is null)
+            {
+                MessageBox.Show("Please select a customer.", "Validation Error",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
             if (string.IsNullOrWhiteSpace(textBox2.Text))
             {
-                MessageBox.Show("Please enter the amount to be received", "Error",
-                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show("Please enter the amount to be received", "Validation Error",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            if (!decimal.TryParse(textBox2.Text.Trim(), out decimal amount))
+            {
+                MessageBox.Show("Payment amount must be a number.", "Validation Error",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
 
             try
             {
-                SaveCreditValues();
-
-                double amount = Convert.ToDouble(textBox2.Text);
-
-                using var ctx = DatabaseService.CreateContext();
-                var customer = ctx.Customers.Find(comboBox1.SelectedItem?.ToString());
-
-                if (customer is null)
-                {
-                    MessageBox.Show("Customer not found.", "Error",
-                        MessageBoxButtons.OK, MessageBoxIcon.Error);
-                    return;
-                }
-
-                customer.Credit   = (decimal)(_credit  - amount);
-                customer.Recieved = (decimal)(_recieve + amount);
-
-                ctx.SaveChanges();
+                PaymentService.RecordPayment(comboBox1.SelectedItem.ToString()!, amount);
 
                 MessageBox.Show("Data updated successfully", "Success",
                     MessageBoxButtons.OK, MessageBoxIcon.Information);
 
                 UpdateDisplayedCredit();
             }
-            catch (Exception)
+            catch (ValidationException ex)
             {
-                MessageBox.Show("Error updating data", "Error",
+                MessageBox.Show(ex.Message, "Validation Error",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+            catch (Exception ex)
+            {
+                string msg = ex.InnerException?.Message ?? ex.Message;
+                MessageBox.Show($"Error updating data: {msg}", "Error",
                     MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
@@ -168,7 +145,7 @@ namespace WinFormsApp2
                 var customer = ctx.Customers.Find(comboBox1.SelectedItem.ToString());
 
                 if (customer is not null)
-                    textBox1.Text = customer.Credit.ToString();
+                    textBox1.Text = customer.Credit.ToString("0.00");
             }
             catch (Exception ex)
             {

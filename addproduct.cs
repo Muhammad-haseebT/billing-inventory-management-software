@@ -1,5 +1,5 @@
 using WinFormsApp2.Data;
-using WinFormsApp2.Models;
+using WinFormsApp2.Services;
 
 namespace WinFormsApp2
 {
@@ -36,68 +36,62 @@ namespace WinFormsApp2
             };
         }
 
-        /// <summary>
-        /// Returns true if a product with the given name already exists in the DB.
-        /// </summary>
-        private bool chkname(string name)
-        {
-            using var ctx = DatabaseService.CreateContext();
-            return ctx.Products.Any(p => p.Name == name);
-        }
-
         private void iconButton1_Click(object sender, EventArgs e)
         {
+            if (string.IsNullOrWhiteSpace(textBox1.Text))
+            {
+                MessageBox.Show("Product Name is required.", "Validation Error",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                textBox1.Focus();
+                return;
+            }
+            if (string.IsNullOrWhiteSpace(textBox2.Text))
+            {
+                MessageBox.Show("Quantity is required.", "Validation Error",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                textBox2.Focus();
+                return;
+            }
+            if (string.IsNullOrWhiteSpace(textBox3.Text))
+            {
+                MessageBox.Show("Purchase Price is required.", "Validation Error",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                textBox3.Focus();
+                return;
+            }
+            if (string.IsNullOrWhiteSpace(textBox4.Text))
+            {
+                MessageBox.Show("Retail Price is required.", "Validation Error",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                textBox4.Focus();
+                return;
+            }
+
+            if (!int.TryParse(textBox2.Text.Trim(), out int qty) || qty < 0)
+            {
+                MessageBox.Show("Quantity must be a whole number of 0 or more.", "Validation Error",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                textBox2.Focus();
+                return;
+            }
+            if (!decimal.TryParse(textBox3.Text.Trim(), out decimal costPrice) || costPrice < 0)
+            {
+                MessageBox.Show("Purchase Price must be a number of 0 or more.", "Validation Error",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                textBox3.Focus();
+                return;
+            }
+            if (!decimal.TryParse(textBox4.Text.Trim(), out decimal retailPrice) || retailPrice < 0)
+            {
+                MessageBox.Show("Retail Price must be a number of 0 or more.", "Validation Error",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                textBox4.Focus();
+                return;
+            }
+
             try
             {
-                // Per-field validation for clear user feedback
-                if (string.IsNullOrWhiteSpace(textBox1.Text))
-                {
-                    MessageBox.Show("Product Name is required.", "Validation Error",
-                        MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                    textBox1.Focus();
-                    return;
-                }
-                if (string.IsNullOrWhiteSpace(textBox2.Text))
-                {
-                    MessageBox.Show("Quantity is required.", "Validation Error",
-                        MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                    textBox2.Focus();
-                    return;
-                }
-                if (string.IsNullOrWhiteSpace(textBox3.Text))
-                {
-                    MessageBox.Show("Purchase Price is required.", "Validation Error",
-                        MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                    textBox3.Focus();
-                    return;
-                }
-                if (string.IsNullOrWhiteSpace(textBox4.Text))
-                {
-                    MessageBox.Show("Retail Price is required.", "Validation Error",
-                        MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                    textBox4.Focus();
-                    return;
-                }
-
-                if (chkname(textBox1.Text.Trim()))
-                {
-                    MessageBox.Show($"A product named '{textBox1.Text.Trim()}' already exists.",
-                        "Duplicate Product", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                    textBox1.Focus();
-                    return;
-                }
-
-                using var ctx = DatabaseService.CreateContext();
-
-                ctx.Products.Add(new Product
-                {
-                    Name   = textBox1.Text.Trim(),
-                    Qty    = Convert.ToInt32(textBox2.Text),
-                    Price  = Convert.ToDecimal(textBox3.Text),  // purchase/cost price
-                    Retail = Convert.ToDecimal(textBox4.Text)   // selling price
-                });
-
-                ctx.SaveChanges();
+                ProductService.AddProduct(textBox1.Text, qty, costPrice, retailPrice);
 
                 MessageBox.Show("Product added successfully", "Success",
                     MessageBoxButtons.OK, MessageBoxIcon.Information);
@@ -108,9 +102,16 @@ namespace WinFormsApp2
                 textBox3.Text = string.Empty;
                 textBox4.Text = string.Empty;
             }
+            catch (ValidationException ex)
+            {
+                MessageBox.Show(ex.Message, "Validation Error",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                textBox1.Focus();
+            }
             catch (Exception ex)
             {
-                MessageBox.Show($"Error adding product: {ex.Message}", "Error",
+                string msg = ex.InnerException?.Message ?? ex.Message;
+                MessageBox.Show($"Error adding product: {msg}", "Error",
                     MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }

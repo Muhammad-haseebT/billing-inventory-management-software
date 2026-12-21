@@ -40,8 +40,8 @@ namespace WinFormsApp2
                         inv.InvoicePath,
                         inv.Date.ToString(),
                         inv.Sale.ToString(),
-                        inv.Profit.ToString(),
                         inv.Purchase.ToString(),
+                        inv.Profit.ToString(),
                         inv.Receive.ToString(),
                         inv.Credit.ToString()
                     );
@@ -134,8 +134,8 @@ namespace WinFormsApp2
                         inv.InvoicePath,
                         inv.Date.ToString(),
                         inv.Sale.ToString(),
-                        inv.Profit.ToString(),
                         inv.Purchase.ToString(),
+                        inv.Profit.ToString(),
                         inv.Receive.ToString(),
                         inv.Credit.ToString()
                     );

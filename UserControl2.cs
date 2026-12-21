@@ -112,15 +112,15 @@ namespace WinFormsApp2
 
                 var data = query.Select(p => new { p.Qty, p.Price, p.Retail }).ToList();
 
-                double totalRetail = 0, totalCost = 0;
+                decimal totalRetail = 0m, totalCost = 0m;
                 foreach (var p in data)
                 {
-                    totalRetail += (double)p.Retail * p.Qty;
-                    totalCost   += (double)p.Price  * p.Qty;
+                    totalRetail += p.Retail * p.Qty;
+                    totalCost += p.Price * p.Qty;
                 }
 
-                textBox2.Text = totalRetail.ToString();
-                textBox3.Text = totalCost.ToString();
+                textBox2.Text = totalRetail.ToString("0.00");
+                textBox3.Text = totalCost.ToString("0.00");
             }
             catch (Exception ex)
             {

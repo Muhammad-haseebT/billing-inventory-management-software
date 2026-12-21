@@ -60,7 +60,8 @@ BEGIN
         retail  DECIMAL(18,2) NOT NULL CONSTRAINT DF_product_retail DEFAULT 0,  -- selling price
 
         CONSTRAINT PK_product      PRIMARY KEY (id),
-        CONSTRAINT UQ_product_name UNIQUE      (name)
+        CONSTRAINT UQ_product_name UNIQUE      (name),
+        CONSTRAINT CK_product_qty  CHECK       (qty >= 0)
     );
 END
 GO

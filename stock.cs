@@ -1,4 +1,5 @@
 using WinFormsApp2.Data;
+using WinFormsApp2.Services;
 
 namespace WinFormsApp2
 {
@@ -71,32 +72,41 @@ namespace WinFormsApp2
                 return;
             }
 
+            if (!int.TryParse(textBox2.Text.Trim(), out int qty) || qty < 0)
+            {
+                MessageBox.Show("Quantity must be a whole number of 0 or more.", "Validation Error",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+            if (!decimal.TryParse(textBox3.Text.Trim(), out decimal costPrice) || costPrice < 0)
+            {
+                MessageBox.Show("Purchase Price must be a number of 0 or more.", "Validation Error",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+            if (!decimal.TryParse(textBox1.Text.Trim(), out decimal retailPrice) || retailPrice < 0)
+            {
+                MessageBox.Show("Retail Price must be a number of 0 or more.", "Validation Error",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
             try
             {
-                using var ctx = DatabaseService.CreateContext();
-
-                var product = ctx.Products
-                    .FirstOrDefault(p => p.Name == comboBox1.SelectedItem.ToString());
-
-                if (product is null)
-                {
-                    MessageBox.Show("Product not found.", "Error",
-                        MessageBoxButtons.OK, MessageBoxIcon.Error);
-                    return;
-                }
-
-                product.Qty    = Convert.ToInt32(textBox2.Text);
-                product.Price  = Convert.ToDecimal(textBox3.Text);   // cost price
-                product.Retail = Convert.ToDecimal(textBox1.Text);   // retail/selling price
-
-                ctx.SaveChanges();
+                ProductService.UpdateProduct(comboBox1.SelectedItem.ToString()!, qty, costPrice, retailPrice);
 
                 MessageBox.Show("Product updated successfully", "Success",
                     MessageBoxButtons.OK, MessageBoxIcon.Information);
             }
+            catch (ValidationException ex)
+            {
+                MessageBox.Show(ex.Message, "Validation Error",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
             catch (Exception ex)
             {
-                MessageBox.Show($"Error updating product: {ex.Message}", "Error",
+                string msg = ex.InnerException?.Message ?? ex.Message;
+                MessageBox.Show($"Error updating product: {msg}", "Error",
                     MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }

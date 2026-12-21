@@ -70,17 +70,16 @@ namespace WinFormsApp2
         {
             if (dataGridView1.Rows.Count == 0) return;
 
-            double totalReceived = 0, totalCredit = 0;
+            decimal totalReceived = 0m, totalCredit = 0m;
             foreach (DataGridViewRow row in dataGridView1.Rows)
             {
-                if (row.Cells[3].Value is not null && row.Cells[4].Value is not null)
-                {
-                    totalReceived += Convert.ToDouble(row.Cells[3].Value);
-                    totalCredit   += Convert.ToDouble(row.Cells[4].Value);
-                }
+                if (decimal.TryParse(Convert.ToString(row.Cells[3].Value), out decimal received))
+                    totalReceived += received;
+                if (decimal.TryParse(Convert.ToString(row.Cells[4].Value), out decimal credit))
+                    totalCredit += credit;
             }
-            textBox2.Text = totalReceived.ToString();
-            textBox3.Text = totalCredit.ToString();
+            textBox2.Text = totalReceived.ToString("0.00");
+            textBox3.Text = totalCredit.ToString("0.00");
         }
 
         private void label1_Click(object sender, EventArgs e) { }

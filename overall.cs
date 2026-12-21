@@ -34,16 +34,16 @@ namespace WinFormsApp2
 
                 dataGridView1.Rows.Clear();
 
-                double totalCredit = 0, totalReceived = 0;
+                decimal totalCredit = 0m, totalReceived = 0m;
                 foreach (var c in customers)
                 {
                     dataGridView1.Rows.Add(c.Cname, c.Credit.ToString(), c.Recieved.ToString());
-                    totalCredit   += (double)c.Credit;
-                    totalReceived += (double)c.Recieved;
+                    totalCredit += c.Credit;
+                    totalReceived += c.Recieved;
                 }
 
-                textBox2.Text = totalCredit.ToString();
-                textBox3.Text = totalReceived.ToString();
+                textBox2.Text = totalCredit.ToString("0.00");
+                textBox3.Text = totalReceived.ToString("0.00");
             }
             catch (Exception ex)
             {

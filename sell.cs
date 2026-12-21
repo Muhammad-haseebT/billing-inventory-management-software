@@ -8,6 +8,7 @@ using Paragraph = iTextSharp.text.Paragraph;
 using PdfDocument = PdfiumViewer.PdfDocument;
 using WinFormsApp2.Data;
 using WinFormsApp2.Models;
+using WinFormsApp2.Services;
 
 namespace WinFormsApp2
 {
@@ -50,10 +51,11 @@ namespace WinFormsApp2
         }
 
         // ── State ────────────────────────────────────────────────────────────
-        double _sale   = 0;
-        double _profit = 0;
+        decimal _sale   = 0m;
+        decimal _profit = 0m;
         string _filePath = string.Empty;
         int    _invoiceId = 0;  // currently active invoice id (for edit mode)
+        bool   _isSaving  = false;
 
         // ── Initialization ───────────────────────────────────────────────────
 
@@ -86,7 +88,7 @@ namespace WinFormsApp2
                 using var ctx = DatabaseService.CreateContext();
 
                 var names = ctx.Products
-                    .Where(p => p.Qty != 0)
+                    .Where(p => p.Qty > 0)
                     .Select(p => p.Name)
                     .OrderBy(n => n)
                     .ToList();
@@ -104,8 +106,8 @@ namespace WinFormsApp2
         // ── Invoice Number ───────────────────────────────────────────────────
 
         /// <summary>
-        /// Gets the next available invoice ID: MAX(id) + 1.
-        /// Returns 1 if no invoices exist yet.
+        /// Gets the next available invoice ID for PDF preview only.
+        /// The real create path computes the id inside a locked transaction.
         /// </summary>
         private int GetNextInvoiceNumber()
         {
@@ -115,31 +117,35 @@ namespace WinFormsApp2
 
         // ── PDF Generation ───────────────────────────────────────────────────
 
-        private void GenerateInvoice(string customerName, string invoiceType, int invoiceNo)
+        /// <summary>
+        /// Writes the PDF file. Called after the database transaction commits.
+        /// Returns true when the file was written.
+        /// </summary>
+        private bool GenerateInvoice(string customerName, string invoiceType, int invoiceNo)
         {
-            // Use a portable path instead of a hardcoded drive letter
-            string folderPath = Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Invoices");
-            Directory.CreateDirectory(folderPath);
-            _filePath = Path.Combine(folderPath, $"{invoiceNo}.pdf");
+            _filePath = SaleService.InvoicePdfPath(invoiceNo);
+            string folderPath = Path.GetDirectoryName(_filePath)!;
 
             Document pdfDoc = new Document(PageSize.A4, 25, 25, 30, 30);
             try
             {
-                PdfWriter.GetInstance(pdfDoc, new FileStream(_filePath, FileMode.Create));
+                Directory.CreateDirectory(folderPath);
+                using var stream = new FileStream(_filePath, FileMode.Create, FileAccess.Write);
+                PdfWriter.GetInstance(pdfDoc, stream);
                 pdfDoc.Open();
 
                 AddInvoiceHeader(pdfDoc, invoiceType, invoiceNo, customerName);
                 AddInvoiceItemsTable(pdfDoc);
 
                 pdfDoc.Close();
-                MessageBox.Show($"Invoice generated successfully at {_filePath}", "Success",
-                    MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return true;
             }
             catch (Exception ex)
             {
+                if (pdfDoc.IsOpen()) pdfDoc.Close();
                 MessageBox.Show($"Error generating invoice: {ex.Message}", "Error",
                     MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return false;
             }
         }
 
@@ -192,133 +198,125 @@ namespace WinFormsApp2
                 }
             }
 
-            double grandTotal = 0;
+            decimal grandTotal = 0m;
             foreach (DataGridViewRow row in dataGridView1.Rows)
             {
                 if (row.IsNewRow) continue;
                 for (int i = 0; i < dataGridView1.Columns.Count - 2; i++)
                     table.AddCell(row.Cells[i].Value?.ToString() ?? "");
 
-                grandTotal += Convert.ToDouble(row.Cells[4].Value);
+                if (decimal.TryParse(Convert.ToString(row.Cells[4].Value), out decimal lineTotal))
+                    grandTotal += Money.Round(lineTotal);
             }
 
             pdfDoc.Add(table);
-            pdfDoc.Add(new Paragraph("Grand Total : " + grandTotal));
+            pdfDoc.Add(new Paragraph("Grand Total : " + grandTotal.ToString("0.00")));
         }
 
-        // ── Database Writes ──────────────────────────────────────────────────
+        // ── Input helpers ────────────────────────────────────────────────────
 
         /// <summary>
-        /// Deducts sold quantities from the product table.
+        /// Reads and validates the cart grid. Recomputes each line total with
+        /// the shared money rule (2 decimals, away from zero).
         /// </summary>
-        private void UpdateStockAfterSale()
+        private bool TryReadCart(out List<SaleLineInput> lines)
         {
-            _sale = 0;
+            lines = new List<SaleLineInput>();
 
-            using var ctx = DatabaseService.CreateContext();
-
-            foreach (DataGridViewRow row in dataGridView1.Rows)
+            try
             {
-                if (row.IsNewRow) continue;
-
-                string productName = row.Cells[0].Value?.ToString() ?? string.Empty;
-                int    quantity    = Convert.ToInt32(row.Cells[1].Value);
-                double total       = Convert.ToDouble(row.Cells[4].Value);
-                _sale += total;
-
-                var product = ctx.Products.FirstOrDefault(p => p.Name == productName);
-                if (product is not null)
-                    product.Qty -= quantity;
-            }
-
-            ctx.SaveChanges();
-
-            MessageBox.Show("Sale recorded successfully and stock updated.", "Success",
-                MessageBoxButtons.OK, MessageBoxIcon.Information);
-        }
-
-        /// <summary>
-        /// Upserts the customer record (insert if new, update if existing).
-        /// </summary>
-        private void UpsertCustomer()
-        {
-            string customerName = textBox1.Text.Trim();
-            double received     = string.IsNullOrWhiteSpace(textBox9.Text) ? 0 : Convert.ToDouble(textBox9.Text);
-            double credit       = _sale - received;
-
-            using var ctx = DatabaseService.CreateContext();
-            var customer = ctx.Customers.Find(customerName);
-
-            if (customer is null)
-            {
-                ctx.Customers.Add(new Customer
+                foreach (DataGridViewRow row in dataGridView1.Rows)
                 {
-                    Cname    = customerName,
-                    Credit   = (decimal)credit,
-                    Recieved = (decimal)received,
-                    Sale     = (decimal)_sale
-                });
+                    if (row.IsNewRow || row.Cells[0].Value is null) continue;
+
+                    string productName = row.Cells[0].Value.ToString()!.Trim();
+                    if (string.IsNullOrEmpty(productName))
+                    {
+                        MessageBox.Show("Product name is missing in the cart.", "Validation Error",
+                            MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                        return false;
+                    }
+
+                    if (!int.TryParse(Convert.ToString(row.Cells[1].Value), out int qty) || qty <= 0)
+                    {
+                        MessageBox.Show($"Quantity for '{productName}' must be a whole number greater than zero.",
+                            "Validation Error", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                        return false;
+                    }
+
+                    if (!decimal.TryParse(Convert.ToString(row.Cells[2].Value), out decimal price) || price <= 0)
+                    {
+                        MessageBox.Show($"Retail price for '{productName}' must be a number greater than zero.",
+                            "Validation Error", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                        return false;
+                    }
+
+                    if (!decimal.TryParse(Convert.ToString(row.Cells[3].Value), out decimal discount)
+                        || discount < 0 || discount > 100)
+                    {
+                        MessageBox.Show($"Discount for '{productName}' must be a number between 0 and 100.",
+                            "Validation Error", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                        return false;
+                    }
+
+                    decimal lineTotal = Money.LineTotal(qty, price, discount);
+                    row.Cells[4].Value = lineTotal;
+
+                    lines.Add(new SaleLineInput
+                    {
+                        ProductName = productName,
+                        Qty = qty,
+                        UnitPrice = price,
+                        DiscountPercent = discount
+                    });
+                }
             }
-            else
+            catch (Exception ex)
             {
-                customer.Credit   += (decimal)credit;
-                customer.Recieved += (decimal)received;
-                customer.Sale     += (decimal)_sale;
+                MessageBox.Show($"Error reading the cart: {ex.Message}", "Error",
+                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+                lines.Clear();
+                return false;
             }
 
-            ctx.SaveChanges();
+            if (lines.Count == 0)
+            {
+                MessageBox.Show("Please add products to sell.", "Validation Error",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return false;
+            }
+
+            return true;
         }
 
-        /// <summary>
-        /// Inserts all detail rows for the current invoice.
-        /// </summary>
-        private void InsertInvoiceDetails(int invoiceId)
+        private bool TryReadReceived(out decimal received)
         {
-            using var ctx = DatabaseService.CreateContext();
+            received = 0m;
+            string text = textBox9.Text.Trim();
+            if (string.IsNullOrEmpty(text)) return true;
 
-            foreach (DataGridViewRow row in dataGridView1.Rows)
+            if (!decimal.TryParse(text, out received))
             {
-                if (row.IsNewRow || row.Cells[0].Value is null) continue;
-
-                ctx.InvoiceDetails.Add(new InvoiceDetail
-                {
-                    InvoiceId = invoiceId,
-                    Pname     = row.Cells[0].Value.ToString()!,
-                    Qty       = Convert.ToInt32(row.Cells[1].Value),
-                    Price     = Convert.ToDecimal(row.Cells[2].Value),
-                    Discount  = Convert.ToDouble(row.Cells[3].Value),
-                    Tp        = Convert.ToDecimal(row.Cells[4].Value),
-                    Cname     = textBox1.Text.Trim()
-                });
+                MessageBox.Show("Received amount must be a number.", "Validation Error",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return false;
             }
 
-            ctx.SaveChanges();
-        }
-
-        /// <summary>
-        /// Inserts the invoice header row.
-        /// </summary>
-        private void InsertInvoice(int invoiceId, double profit, double purchase)
-        {
-            double received = string.IsNullOrWhiteSpace(textBox9.Text) ? 0 : Convert.ToDouble(textBox9.Text);
-
-            using var ctx = DatabaseService.CreateContext();
-
-            ctx.Invoices.Add(new InvoiceRecord
+            if (received < 0)
             {
-                Id           = invoiceId,
-                CustomerName = textBox1.Text.Trim(),
-                InvoicePath  = _filePath,
-                Date         = DateTime.Now,
-                Sale         = (decimal)_sale,
-                Profit       = (decimal)profit,
-                Loss         = 0,
-                Purchase     = (decimal)purchase,
-                Receive      = (decimal)received,
-                Credit       = (decimal)(_sale - received)
-            });
+                MessageBox.Show("Received amount cannot be negative.", "Validation Error",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return false;
+            }
 
-            ctx.SaveChanges();
+            if (received != Money.Round(received))
+            {
+                MessageBox.Show("Received amount can have at most 2 decimal places.", "Validation Error",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return false;
+            }
+
+            return true;
         }
 
         // ── Customer Existence Check ─────────────────────────────────────────
@@ -350,6 +348,8 @@ namespace WinFormsApp2
 
         private void btnSell_Click_1(object sender, EventArgs e)
         {
+            if (_isSaving) return;
+
             string customerName = textBox1.Text.Trim();
 
             if (string.IsNullOrEmpty(customerName))
@@ -359,13 +359,8 @@ namespace WinFormsApp2
                 return;
             }
 
-            if (dataGridView1.Rows.Count == 0 ||
-                dataGridView1.Rows.Cast<DataGridViewRow>().All(r => r.IsNewRow))
-            {
-                MessageBox.Show("Please add products to sell.", "Validation Error",
-                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return;
-            }
+            if (!TryReadCart(out var lines)) return;
+            if (!TryReadReceived(out decimal received)) return;
 
             if (!CheckCustomerContinue(customerName))
             {
@@ -373,74 +368,64 @@ namespace WinFormsApp2
                 return;
             }
 
+            _isSaving = true;
+            btnSell.Enabled = false;
             try
             {
-                // Batch-load cost prices for profit calculation
-                var productNames = dataGridView1.Rows
-                    .Cast<DataGridViewRow>()
-                    .Where(r => !r.IsNewRow && r.Cells[0].Value is not null)
-                    .Select(r => r.Cells[0].Value!.ToString()!)
-                    .Distinct()
-                    .ToList();
+                SaleResult result = SaleService.CreateSale(customerName, lines, received);
+                _invoiceId = result.InvoiceId;
+                _sale = result.Sale;
+                _profit = result.Profit;
 
-                using var ctx = DatabaseService.CreateContext();
-                var costPrices = ctx.Products
-                    .Where(p => productNames.Contains(p.Name))
-                    .ToDictionary(p => p.Name, p => (double)p.Price);
+                // PDF is written only after the database transaction commits.
+                string invoiceType = comboBox2.SelectedItem?.ToString() ?? "Estimated Invoice";
+                bool pdfOk = GenerateInvoice(customerName, invoiceType, result.InvoiceId);
 
-                double totalPurchase = 0;
-                foreach (DataGridViewRow row in dataGridView1.Rows)
+                if (!pdfOk)
                 {
-                    if (row.IsNewRow || row.Cells[0].Value is null) continue;
-                    string name = row.Cells[0].Value.ToString()!;
-                    int    qty  = Convert.ToInt32(row.Cells[1].Value);
-                    if (costPrices.TryGetValue(name, out double costPrice))
-                        totalPurchase += costPrice * qty;
+                    MessageBox.Show("Sale recorded successfully, but the invoice PDF was not generated.",
+                        "Success", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 }
+                else
+                {
+                    var printChoice = MessageBox.Show(
+                        "Sale recorded successfully!\n\nDo you want to print the invoice?",
+                        "Print Invoice?",
+                        MessageBoxButtons.YesNo,
+                        MessageBoxIcon.Question);
 
-                double totalSale = dataGridView1.Rows
-                    .Cast<DataGridViewRow>()
-                    .Where(r => !r.IsNewRow && r.Cells[4].Value is not null)
-                    .Sum(r => Convert.ToDouble(r.Cells[4].Value));
-
-                int invoiceId = GetNextInvoiceNumber();
-                _invoiceId = invoiceId;
-                _sale      = totalSale;
-
-                // Generate the PDF invoice file
-                GenerateInvoice(customerName, comboBox2.SelectedItem!.ToString()!, invoiceId);
-
-                // ── Save to DB (order matters: customer → invoice → details → stock) ──
-                UpsertCustomer();                                              // must exist before invoice FK
-                InsertInvoice(invoiceId, totalSale - totalPurchase, totalPurchase);
-                InsertInvoiceDetails(invoiceId);
-                UpdateStockAfterSale();
-
-                // ── Optional print ───────────────────────────────────────────
-                var printChoice = MessageBox.Show(
-                    "Sale recorded successfully!\n\nDo you want to print the invoice?",
-                    "Print Invoice?",
-                    MessageBoxButtons.YesNo,
-                    MessageBoxIcon.Question);
-
-                if (printChoice == DialogResult.Yes)
-                    PrintInvoice();
+                    if (printChoice == DialogResult.Yes)
+                        PrintInvoice();
+                }
 
                 // ── Reset UI ─────────────────────────────────────────────────
                 dataGridView1.Rows.Clear();
+                textBox10.Text = string.Empty;
+                _invoiceId = 0;
+                iconButton5.Enabled = false;
                 LoadProductNames();
                 if (comboBox1.Items.Count > 0)
                 {
                     comboBox1.SelectedIndex = 0;
                     IndChange(comboBox1.SelectedItem!.ToString()!);
                 }
+                CalcProfit();
+            }
+            catch (ValidationException ex)
+            {
+                MessageBox.Show(ex.Message, "Validation Error",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
             catch (Exception ex)
             {
-                // Show inner exception message for EF errors
                 string msg = ex.InnerException?.Message ?? ex.Message;
                 MessageBox.Show($"Error: {msg}", "Error",
                     MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+            finally
+            {
+                _isSaving = false;
+                btnSell.Enabled = true;
             }
         }
 
@@ -490,8 +475,11 @@ namespace WinFormsApp2
             {
                 if (row.Cells[0].Value?.ToString() == comboBox1.SelectedItem.ToString())
                 {
-                    int currentQty = Convert.ToInt32(textBox5.Text == "" ? "0" : textBox5.Text);
-                    textBox5.Text  = (currentQty - Convert.ToInt32(row.Cells[1].Value)).ToString();
+                    if (int.TryParse(textBox5.Text, out int currentQty)
+                        && int.TryParse(Convert.ToString(row.Cells[1].Value), out int rowQty))
+                    {
+                        textBox5.Text = (currentQty - rowQty).ToString();
+                    }
                 }
             }
         }
@@ -541,6 +529,13 @@ namespace WinFormsApp2
 
         private void iconButton2_Click(object sender, EventArgs e)
         {
+            if (comboBox1.SelectedItem is null)
+            {
+                MessageBox.Show("Please select a product.", "Validation Error",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
             if (string.IsNullOrEmpty(textBox2.Text) || string.IsNullOrEmpty(textBox3.Text) || string.IsNullOrEmpty(textBox4.Text))
             {
                 MessageBox.Show("Please fill all fields", "Validation Error",
@@ -548,23 +543,38 @@ namespace WinFormsApp2
                 return;
             }
 
-            if (Convert.ToInt32(textBox2.Text) > Convert.ToInt32(textBox5.Text))
+            if (!int.TryParse(textBox2.Text.Trim(), out int qty) || qty <= 0)
+            {
+                MessageBox.Show("Quantity must be a whole number greater than zero.", "Validation Error",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            if (!int.TryParse(textBox5.Text.Trim(), out int availableStock) || qty > availableStock)
             {
                 MessageBox.Show("Quantity is greater than available stock", "Validation Error",
                     MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
 
-            if (Convert.ToInt32(textBox2.Text) == 0)
+            if (!decimal.TryParse(textBox3.Text.Trim(), out decimal unitPrice) || unitPrice <= 0)
             {
-                MessageBox.Show("Quantity cannot be zero", "Validation Error",
+                MessageBox.Show("Price must be a number greater than zero.", "Validation Error",
                     MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
 
-            if (Convert.ToDouble(textBox3.Text) == 0)
+            if (!decimal.TryParse(textBox4.Text.Trim(), out decimal discountPercent)
+                || discountPercent < 0 || discountPercent > 100)
             {
-                MessageBox.Show("Price cannot be zero", "Validation Error",
+                MessageBox.Show("Discount must be a number between 0 and 100.", "Validation Error",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            if (unitPrice != Money.Round(unitPrice) || discountPercent != Money.Round(discountPercent))
+            {
+                MessageBox.Show("Price and discount can have at most 2 decimal places.", "Validation Error",
                     MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
@@ -574,45 +584,34 @@ namespace WinFormsApp2
             {
                 if (row.Cells[0].Value?.ToString() == comboBox1.SelectedItem?.ToString())
                 {
-                    int prevQty = Convert.ToInt32(row.Cells[1].Value);
-                    row.Cells[1].Value = (prevQty + Convert.ToInt32(textBox2.Text)).ToString();
-
-                    if (Convert.ToInt32(textBox5.Text) <= 0)
+                    if (!int.TryParse(Convert.ToString(row.Cells[1].Value), out int prevQty)
+                        || !decimal.TryParse(Convert.ToString(row.Cells[2].Value), out decimal oldPrice)
+                        || !decimal.TryParse(Convert.ToString(row.Cells[3].Value), out decimal oldDiscount))
                     {
-                        MessageBox.Show("Quantity is greater than available stock", "Validation Error",
+                        MessageBox.Show("The existing cart row has invalid values.", "Validation Error",
                             MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                        row.Cells[1].Value = prevQty;
                         return;
                     }
 
-                    textBox5.Text = (Convert.ToInt32(textBox5.Text) - Convert.ToInt32(textBox2.Text)).ToString();
-                    double total    = Convert.ToDouble(row.Cells[1].Value) * Convert.ToDouble(row.Cells[2].Value);
-                    double discount = (Convert.ToDouble(row.Cells[3].Value) / 100) * total;
-                    row.Cells[4].Value = total - discount;
+                    int newQty = prevQty + qty;
+                    textBox5.Text = (availableStock - qty).ToString();
+                    row.Cells[1].Value = newQty.ToString();
+                    row.Cells[4].Value = Money.LineTotal(newQty, oldPrice, oldDiscount);
                     CalcProfit();
                     return;
                 }
             }
 
             // New row
-            try
-            {
-                textBox5.Text = (Convert.ToInt32(textBox5.Text) - Convert.ToInt32(textBox2.Text)).ToString();
-                double total    = Convert.ToDouble(textBox2.Text) * Convert.ToDouble(textBox3.Text);
-                double discount = (Convert.ToDouble(textBox4.Text) / 100) * total;
+            textBox5.Text = (availableStock - qty).ToString();
+            decimal lineTotal = Money.LineTotal(qty, unitPrice, discountPercent);
 
-                dataGridView1.Rows.Add(
-                    comboBox1.SelectedItem!.ToString(),
-                    textBox2.Text,
-                    textBox3.Text,
-                    textBox4.Text,
-                    total - discount);
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show(ex.Message);
-                return;
-            }
+            dataGridView1.Rows.Add(
+                comboBox1.SelectedItem!.ToString(),
+                qty.ToString(),
+                unitPrice.ToString(),
+                discountPercent.ToString(),
+                lineTotal);
 
             textBox2.Text = string.Empty;
             textBox3.Text = string.Empty;
@@ -636,7 +635,8 @@ namespace WinFormsApp2
         {
             if (dataGridView1.Rows.Count == 0)
             {
-                _profit = 0;
+                _profit = 0m;
+                _sale = 0m;
                 textBox8.Text = "0";
                 toolTip1.SetToolTip(label8, "Profit: 0");
                 return;
@@ -654,25 +654,29 @@ namespace WinFormsApp2
                 using var ctx = DatabaseService.CreateContext();
                 var costPrices = ctx.Products
                     .Where(p => productNames.Contains(p.Name))
-                    .ToDictionary(p => p.Name, p => (double)p.Price);
+                    .ToDictionary(p => p.Name, p => p.Price);
 
-                double totalCost = 0, totalSale = 0;
+                decimal totalCost = 0m, totalSale = 0m;
                 foreach (DataGridViewRow row in dataGridView1.Rows)
                 {
                     if (row.IsNewRow || row.Cells[0].Value is null) continue;
                     string name = row.Cells[0].Value.ToString()!;
-                    int    qty  = Convert.ToInt32(row.Cells[1].Value);
-                    double sale = Convert.ToDouble(row.Cells[4].Value);
+                    if (!int.TryParse(Convert.ToString(row.Cells[1].Value), out int qty)) continue;
+                    if (!decimal.TryParse(Convert.ToString(row.Cells[4].Value), out decimal sale)) continue;
 
-                    if (costPrices.TryGetValue(name, out double cost))
-                        totalCost += cost * qty;
+                    if (costPrices.TryGetValue(name, out decimal cost))
+                        totalCost += Money.Round(cost * qty);
 
-                    totalSale += sale;
+                    totalSale += Money.Round(sale);
                 }
 
-                _profit = totalSale - totalCost;
-                textBox8.Text = totalSale.ToString();
-                toolTip1.SetToolTip(label8, $"Profit: {_profit}");
+                totalSale = Money.Round(totalSale);
+                totalCost = Money.Round(totalCost);
+
+                _sale = totalSale;
+                _profit = Money.Round(totalSale - totalCost);
+                textBox8.Text = totalSale.ToString("0.00");
+                toolTip1.SetToolTip(label8, $"Profit: {_profit:0.00}");
             }
             catch (Exception ex)
             {
@@ -689,6 +693,8 @@ namespace WinFormsApp2
 
         private void dataGridView1_CellContentClick(object sender, DataGridViewCellEventArgs e)
         {
+            if (e.RowIndex < 0) return;
+
             // Delete button (column index 5)
             if (e.ColumnIndex == 5)
             {
@@ -715,25 +721,46 @@ namespace WinFormsApp2
 
         private void iconButton3_Click(object sender, EventArgs e)
         {
+            if (comboBox1.SelectedItem is null) return;
+
             foreach (DataGridViewRow row in dataGridView1.Rows)
             {
                 if (row.Cells[0].Value?.ToString() == comboBox1.SelectedItem?.ToString())
                 {
-                    if (Convert.ToInt32(textBox2.Text) > Convert.ToInt32(textBox5.Text))
+                    if (!int.TryParse(textBox2.Text.Trim(), out int qty) || qty <= 0)
+                    {
+                        MessageBox.Show("Quantity must be a whole number greater than zero.", "Validation Error",
+                            MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                        return;
+                    }
+
+                    if (!int.TryParse(textBox5.Text.Trim(), out int availableStock) || qty > availableStock)
                     {
                         MessageBox.Show("Quantity is greater than available stock", "Validation Error",
                             MessageBoxButtons.OK, MessageBoxIcon.Warning);
                         return;
                     }
 
-                    textBox5.Text = (Convert.ToInt32(textBox5.Text) - Convert.ToInt32(textBox2.Text)).ToString();
-                    row.Cells[1].Value = textBox2.Text;
-                    row.Cells[2].Value = textBox3.Text;
-                    row.Cells[3].Value = textBox4.Text;
+                    if (!decimal.TryParse(textBox3.Text.Trim(), out decimal unitPrice) || unitPrice <= 0)
+                    {
+                        MessageBox.Show("Price must be a number greater than zero.", "Validation Error",
+                            MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                        return;
+                    }
 
-                    double total    = Convert.ToDouble(row.Cells[1].Value) * Convert.ToDouble(row.Cells[2].Value);
-                    double discount = (Convert.ToDouble(row.Cells[3].Value) / 100) * total;
-                    row.Cells[4].Value = total - discount;
+                    if (!decimal.TryParse(textBox4.Text.Trim(), out decimal discountPercent)
+                        || discountPercent < 0 || discountPercent > 100)
+                    {
+                        MessageBox.Show("Discount must be a number between 0 and 100.", "Validation Error",
+                            MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                        return;
+                    }
+
+                    textBox5.Text = (availableStock - qty).ToString();
+                    row.Cells[1].Value = qty.ToString();
+                    row.Cells[2].Value = unitPrice.ToString();
+                    row.Cells[3].Value = discountPercent.ToString();
+                    row.Cells[4].Value = Money.LineTotal(qty, unitPrice, discountPercent);
 
                     CalcProfit();
                     iconButton2.Enabled = true;
@@ -750,18 +777,33 @@ namespace WinFormsApp2
         {
             if (string.IsNullOrWhiteSpace(textBox10.Text)) return;
 
-            btnSell.Enabled     = false;
-            iconButton5.Enabled = true;
-            dataGridView1.Rows.Clear();
+            if (!int.TryParse(textBox10.Text.Trim(), out int invoiceId) || invoiceId <= 0)
+            {
+                MessageBox.Show("Invoice id must be a whole number greater than zero.", "Validation Error",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
 
             try
             {
-                int invoiceId = Convert.ToInt32(textBox10.Text);
                 using var ctx = DatabaseService.CreateContext();
+
+                var invoice = ctx.Invoices.FirstOrDefault(i => i.Id == invoiceId);
+                if (invoice is null)
+                {
+                    MessageBox.Show($"Invoice {invoiceId} was not found.", "Invoice Not Found",
+                        MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return;
+                }
 
                 var details = ctx.InvoiceDetails
                     .Where(d => d.InvoiceId == invoiceId)
                     .ToList();
+
+                dataGridView1.Rows.Clear();
+                textBox1.Text = invoice.CustomerName;
+                textBox9.Text = invoice.Receive.ToString();
+                _invoiceId = invoiceId;
 
                 foreach (var d in details)
                 {
@@ -769,14 +811,14 @@ namespace WinFormsApp2
                         d.Pname,
                         d.Qty.ToString(),
                         d.Price.ToString(),
-                        d.Discount.ToString(),
+                        Convert.ToDecimal(d.Discount).ToString(),
                         d.Tp.ToString()
                     );
-                    textBox1.Text = d.Cname;
                 }
 
                 CalcProfit();
                 btnSell.Enabled = false;
+                iconButton5.Enabled = true;
             }
             catch (Exception ex)
             {
@@ -789,105 +831,86 @@ namespace WinFormsApp2
 
         private void textBox8_TextChanged(object sender, EventArgs e) { }
 
-        /// <summary>
-        /// Restores stock for all items in the old invoice before re-saving.
-        /// </summary>
-        private void RestoreStockForInvoice(int invoiceId)
-        {
-            using var ctx = DatabaseService.CreateContext();
-
-            var oldDetails = ctx.InvoiceDetails
-                .Where(d => d.InvoiceId == invoiceId)
-                .ToList();
-
-            var productNames = oldDetails.Select(d => d.Pname).Distinct().ToList();
-            var products     = ctx.Products
-                .Where(p => productNames.Contains(p.Name))
-                .ToDictionary(p => p.Name);
-
-            foreach (var detail in oldDetails)
-            {
-                if (products.TryGetValue(detail.Pname, out var product))
-                    product.Qty += detail.Qty;
-            }
-
-            ctx.SaveChanges();
-        }
-
         private void iconButton5_Click(object sender, EventArgs e)
         {
+            if (_isSaving) return;
             if (string.IsNullOrWhiteSpace(textBox10.Text)) return;
 
-            int invoiceId = Convert.ToInt32(textBox10.Text);
+            if (!int.TryParse(textBox10.Text.Trim(), out int invoiceId) || invoiceId <= 0)
+            {
+                MessageBox.Show("Invoice id must be a whole number greater than zero.", "Validation Error",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
 
+            string customerName = textBox1.Text.Trim();
+            if (string.IsNullOrEmpty(customerName))
+            {
+                MessageBox.Show("Please enter the customer's name.", "Validation Error",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            if (!TryReadCart(out var lines)) return;
+            if (!TryReadReceived(out decimal received)) return;
+
+            _isSaving = true;
+            iconButton5.Enabled = false;
             try
             {
-                // 1. Restore old stock
-                RestoreStockForInvoice(invoiceId);
+                SaleResult result = SaleService.UpdateSale(invoiceId, customerName, lines, received);
+                _invoiceId = result.InvoiceId;
 
-                // 2. Delete old detail rows (cascade from invoice would handle this,
-                //    but we delete directly so we can re-insert with new data)
-                using (var ctx = DatabaseService.CreateContext())
+                string invoiceType = comboBox2.SelectedItem?.ToString() ?? "Estimated Invoice";
+                bool pdfOk = GenerateInvoice(customerName, invoiceType, result.InvoiceId);
+
+                if (!pdfOk)
                 {
-                    var oldDetails = ctx.InvoiceDetails
-                        .Where(d => d.InvoiceId == invoiceId)
-                        .ToList();
-                    ctx.InvoiceDetails.RemoveRange(oldDetails);
-                    ctx.SaveChanges();
+                    MessageBox.Show("Invoice saved, but the PDF was not regenerated.", "Success",
+                        MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 }
-
-                // 3. Re-insert new detail rows (stock deduction handled separately)
-                using (var ctx = DatabaseService.CreateContext())
+                else
                 {
-                    foreach (DataGridViewRow row in dataGridView1.Rows)
-                    {
-                        if (row.IsNewRow || row.Cells[0].Value is null) continue;
+                    var printChoice = MessageBox.Show(
+                        "Invoice saved!\n\nDo you want to print the updated invoice?",
+                        "Print Invoice?",
+                        MessageBoxButtons.YesNo,
+                        MessageBoxIcon.Question);
 
-                        string productName = row.Cells[0].Value.ToString()!;
-                        int    qty         = Convert.ToInt32(row.Cells[1].Value);
-
-                        ctx.InvoiceDetails.Add(new InvoiceDetail
-                        {
-                            InvoiceId = invoiceId,
-                            Pname     = productName,
-                            Qty       = qty,
-                            Price     = Convert.ToDecimal(row.Cells[2].Value),
-                            Discount  = Convert.ToDouble(row.Cells[3].Value),
-                            Tp        = Convert.ToDecimal(row.Cells[4].Value),
-                            Cname     = textBox1.Text.Trim()
-                        });
-
-                        // Deduct new quantities from stock
-                        var product = ctx.Products.FirstOrDefault(p => p.Name == productName);
-                        if (product is not null)
-                            product.Qty -= qty;
-                    }
-
-                    ctx.SaveChanges();
+                    if (printChoice == DialogResult.Yes)
+                        PrintInvoice();
                 }
-
-                GenerateInvoice(textBox1.Text, comboBox2.SelectedItem!.ToString()!, invoiceId);
-
-                var printChoice = MessageBox.Show(
-                    "Invoice saved!\\n\\nDo you want to print the updated invoice?",
-                    "Print Invoice?",
-                    MessageBoxButtons.YesNo,
-                    MessageBoxIcon.Question);
-
-                if (printChoice == DialogResult.Yes)
-                    PrintInvoice();
 
                 dataGridView1.Rows.Clear();
                 textBox1.Text   = string.Empty;
                 textBox10.Text  = string.Empty;
                 textBox8.Text   = "0";
+                _invoiceId = 0;
                 btnSell.Enabled     = true;
-                iconButton5.Enabled = false;
+                LoadProductNames();
+                if (comboBox1.Items.Count > 0)
+                {
+                    comboBox1.SelectedIndex = 0;
+                    IndChange(comboBox1.SelectedItem!.ToString()!);
+                }
+                CalcProfit();
+            }
+            catch (ValidationException ex)
+            {
+                MessageBox.Show(ex.Message, "Validation Error",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                iconButton5.Enabled = true;
             }
             catch (Exception ex)
             {
-                MessageBox.Show(ex.Message + ex.StackTrace, "Error",
+                string msg = ex.InnerException?.Message ?? ex.Message;
+                MessageBox.Show($"Error saving invoice: {msg}", "Error",
                     MessageBoxButtons.OK, MessageBoxIcon.Error);
+                iconButton5.Enabled = true;
+            }
+            finally
+            {
+                _isSaving = false;
             }
         }
 
@@ -895,6 +918,13 @@ namespace WinFormsApp2
 
         private void ShowPDFPreview()
         {
+            if (!File.Exists(_filePath))
+            {
+                MessageBox.Show("Invoice file not found. Cannot preview.", "Preview Error",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
             Form pdfViewerForm = new Form
             {
                 Text   = "PDF Preview",
@@ -920,12 +950,21 @@ namespace WinFormsApp2
 
         private void iconButton6_Click(object sender, EventArgs e)
         {
-            int previewId = string.IsNullOrWhiteSpace(textBox10.Text)
-                ? GetNextInvoiceNumber()
-                : Convert.ToInt32(textBox10.Text);
+            int previewId;
+            if (string.IsNullOrWhiteSpace(textBox10.Text))
+            {
+                previewId = GetNextInvoiceNumber();
+            }
+            else if (!int.TryParse(textBox10.Text.Trim(), out previewId) || previewId <= 0)
+            {
+                MessageBox.Show("Invoice id must be a whole number greater than zero.", "Validation Error",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
 
-            GenerateInvoice(textBox1.Text, comboBox2.SelectedItem!.ToString()!, previewId);
-            ShowPDFPreview();
+            string invoiceType = comboBox2.SelectedItem?.ToString() ?? "Estimated Invoice";
+            if (GenerateInvoice(textBox1.Text, invoiceType, previewId))
+                ShowPDFPreview();
         }
 
         private void textBox9_TextChanged(object sender, EventArgs e) { }
