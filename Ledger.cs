@@ -1,6 +1,8 @@
 using WinFormsApp2.Data;
 using WinFormsApp2.Models;
 using WinFormsApp2.Services;
+using WinFormsApp2.UI;
+using WinFormsApp2.UI.Controls;
 
 namespace WinFormsApp2
 {
@@ -9,7 +11,40 @@ namespace WinFormsApp2
         public Ledger()
         {
             InitializeComponent();
+
+            Theme.ApplyPage(this);
+            Theme.StyleGrid(dataGridView1);
+            Theme.AlignRight(dataGridView1, "Column3", "Column4", "Column5", "Column6");
+            Theme.StyleSecondaryButton(iconButton1);
+
+            dataGridView1.CellFormatting += DataGridView1_CellFormatting;
+            dataGridView1.RowsAdded += (s, e) => UpdateLedgerEmptyState();
+            dataGridView1.RowsRemoved += (s, e) => UpdateLedgerEmptyState();
+
             LoadInvoices(string.Empty);
+            UpdateLedgerEmptyState();
+        }
+
+        private void UpdateLedgerEmptyState()
+        {
+            string text = string.IsNullOrWhiteSpace(textBox1.Text)
+                ? "No ledger entries yet"
+                : "No ledger entries match your search";
+            emptyStateLedger.UpdateState(dataGridView1, text);
+        }
+
+        private void DataGridView1_CellFormatting(object? sender, DataGridViewCellFormattingEventArgs e)
+        {
+            if (e.RowIndex < 0 || e.ColumnIndex < 0) return;
+
+            string columnName = dataGridView1.Columns[e.ColumnIndex].Name;
+            if (columnName != "Column4" && columnName != "Column5" && columnName != "Column6") return;
+
+            if (decimal.TryParse(Convert.ToString(e.Value), out decimal amount))
+            {
+                e.Value = Theme.Money(amount);
+                e.FormattingApplied = true;
+            }
         }
 
         private void textBox1_TextChanged(object sender, EventArgs e)
@@ -59,6 +94,7 @@ namespace WinFormsApp2
                 }
 
                 Calculate();
+                UpdateLedgerEmptyState();
             }
             catch (Exception ex)
             {

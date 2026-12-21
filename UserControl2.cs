@@ -1,5 +1,7 @@
 using WinFormsApp2.Data;
 using WinFormsApp2.Services;
+using WinFormsApp2.UI;
+using WinFormsApp2.UI.Controls;
 
 namespace WinFormsApp2
 {
@@ -8,8 +10,50 @@ namespace WinFormsApp2
         public UserControl2()
         {
             InitializeComponent();
+
+            Theme.ApplyPage(this);
+            Theme.StyleGrid(dataGridView1);
+            Theme.AlignRight(dataGridView1, "Column1", "Column3", "Column4");
+            Theme.StyleSecondaryButton(iconButton2);
+
+            // Low stock colouring: qty <= 5 Warning, qty <= 0 Danger (BUG-031 area)
+            dataGridView1.CellFormatting += DataGridView1_CellFormatting;
+
+            // Keep the empty state in sync with the rows
+            dataGridView1.RowsAdded += (s, e) => UpdateProductEmptyState();
+            dataGridView1.RowsRemoved += (s, e) => UpdateProductEmptyState();
+
             LoadAllData();
             CalculateLumpSum();
+            UpdateProductEmptyState();
+        }
+
+        private void DataGridView1_CellFormatting(object? sender, DataGridViewCellFormattingEventArgs e)
+        {
+            if (e.RowIndex < 0 || e.ColumnIndex < 0) return;
+            if (dataGridView1.Columns[e.ColumnIndex].Name != "Column3") return;
+
+            if (int.TryParse(Convert.ToString(e.Value), out int qty))
+            {
+                if (qty <= 0)
+                {
+                    e.CellStyle!.ForeColor = Theme.Danger;
+                    e.CellStyle.SelectionForeColor = Theme.Danger;
+                }
+                else if (qty <= 5)
+                {
+                    e.CellStyle!.ForeColor = Theme.Warning;
+                    e.CellStyle.SelectionForeColor = Theme.Warning;
+                }
+            }
+        }
+
+        private void UpdateProductEmptyState()
+        {
+            string text = string.IsNullOrWhiteSpace(textBox1.Text)
+                ? "No products yet"
+                : "No products match your search";
+            emptyStateProducts.UpdateState(dataGridView1, text);
         }
 
         /// <summary>
@@ -54,6 +98,7 @@ namespace WinFormsApp2
             {
                 LoadAllData();
                 CalculateLumpSum();
+                UpdateProductEmptyState();
                 return;
             }
 
@@ -69,18 +114,11 @@ namespace WinFormsApp2
 
                 dataGridView1.Rows.Clear();
 
-                if (products.Count == 0)
-                {
-                    MessageBox.Show("No Record Found", "Search Result",
-                        MessageBoxButtons.OK, MessageBoxIcon.Information);
-                }
-                else
-                {
-                    foreach (var p in products)
-                        dataGridView1.Rows.Add(p.Id.ToString(), p.Name, p.Qty.ToString(), p.Retail.ToString());
-                }
+                foreach (var p in products)
+                    dataGridView1.Rows.Add(p.Id.ToString(), p.Name, p.Qty.ToString(), p.Retail.ToString());
 
                 CalculateLumpSum();
+                UpdateProductEmptyState();
             }
             catch (Exception ex)
             {
@@ -139,6 +177,7 @@ namespace WinFormsApp2
         {
             LoadAllData();
             CalculateLumpSum();
+            UpdateProductEmptyState();
         }
     }
 }

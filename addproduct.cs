@@ -1,5 +1,7 @@
 using WinFormsApp2.Data;
 using WinFormsApp2.Services;
+using WinFormsApp2.UI;
+using WinFormsApp2.UI.Controls;
 
 namespace WinFormsApp2
 {
@@ -8,6 +10,9 @@ namespace WinFormsApp2
         public addproduct()
         {
             InitializeComponent();
+            Theme.ApplyPage(this);
+            Theme.StylePrimaryButton(iconButton1);
+            Theme.StyleSecondaryButton(btnClear);
 
             ToolTip toolTip = new ToolTip();
             toolTip.SetToolTip(iconButton1, "Add New Product");
@@ -27,13 +32,25 @@ namespace WinFormsApp2
             textBox4.TabIndex = 4;
             iconButton1.TabIndex = 5;
 
-            panel1.Resize += (s, e) =>
-            {
-                tableLayoutPanel1.Location = new Point(
-                    (panel1.Width - tableLayoutPanel1.Width) / 2,
-                    (panel1.Height - tableLayoutPanel1.Height) / 2
-                );
-            };
+            panel1.Resize += (s, e) => CenterCard();
+            CenterCard();
+        }
+
+        private void CenterCard()
+        {
+            if (cardAddProduct == null || panel1 == null) return;
+            int x = Math.Max(0, (panel1.ClientSize.Width - cardAddProduct.Width) / 2);
+            int y = Math.Max(0, (panel1.ClientSize.Height - cardAddProduct.Height) / 2);
+            cardAddProduct.Location = new Point(x, y);
+        }
+
+        private void btnClear_Click(object sender, EventArgs e)
+        {
+            textBox1.Text = string.Empty;
+            textBox2.Text = "0";
+            textBox3.Text = "0";
+            textBox4.Text = "0";
+            textBox1.Focus();
         }
 
         private void iconButton1_Click(object sender, EventArgs e)
@@ -93,8 +110,7 @@ namespace WinFormsApp2
             {
                 ProductService.AddProduct(textBox1.Text, qty, costPrice, retailPrice);
 
-                MessageBox.Show("Product added successfully", "Success",
-                    MessageBoxButtons.OK, MessageBoxIcon.Information);
+                Toast.Show("Product added successfully", FindForm());
 
                 // Clear fields after successful add
                 textBox1.Text = string.Empty;

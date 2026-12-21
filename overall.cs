@@ -1,6 +1,8 @@
 using FontAwesome.Sharp;
 using WinFormsApp2.Data;
 using WinFormsApp2.Services;
+using WinFormsApp2.UI;
+using WinFormsApp2.UI.Controls;
 
 namespace WinFormsApp2
 {
@@ -9,7 +11,40 @@ namespace WinFormsApp2
         public overall()
         {
             InitializeComponent();
+
+            Theme.ApplyPage(this);
+            Theme.StyleGrid(dataGridView1);
+            Theme.AlignRight(dataGridView1, "Column3", "Column4");
+            Theme.StyleSecondaryButton(iconButton2);
+
+            dataGridView1.CellFormatting += DataGridView1_CellFormatting;
+            dataGridView1.RowsAdded += (s, e) => UpdateCustomerEmptyState();
+            dataGridView1.RowsRemoved += (s, e) => UpdateCustomerEmptyState();
+
             LoadAllData(string.Empty);
+            UpdateCustomerEmptyState();
+        }
+
+        private void UpdateCustomerEmptyState()
+        {
+            string text = string.IsNullOrWhiteSpace(textBox1.Text)
+                ? "No customers yet"
+                : "No customers match your search";
+            emptyStateCustomers.UpdateState(dataGridView1, text);
+        }
+
+        private void DataGridView1_CellFormatting(object? sender, DataGridViewCellFormattingEventArgs e)
+        {
+            if (e.RowIndex < 0 || e.ColumnIndex < 0) return;
+
+            string columnName = dataGridView1.Columns[e.ColumnIndex].Name;
+            if (columnName != "Column3" && columnName != "Column4") return;
+
+            if (decimal.TryParse(Convert.ToString(e.Value), out decimal amount))
+            {
+                e.Value = Theme.Money(amount);
+                e.FormattingApplied = true;
+            }
         }
 
         /// <summary>
@@ -45,6 +80,7 @@ namespace WinFormsApp2
 
                 textBox2.Text = totalCredit.ToString("0.00");
                 textBox3.Text = totalReceived.ToString("0.00");
+                UpdateCustomerEmptyState();
             }
             catch (Exception ex)
             {

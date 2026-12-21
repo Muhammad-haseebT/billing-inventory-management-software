@@ -1,6 +1,8 @@
 using FontAwesome.Sharp;
 using WinFormsApp2.Data;
 using WinFormsApp2.Services;
+using WinFormsApp2.UI;
+using WinFormsApp2.UI.Controls;
 
 namespace WinFormsApp2
 {
@@ -11,6 +13,13 @@ namespace WinFormsApp2
         public upledger()
         {
             InitializeComponent();
+
+            Theme.ApplyPage(this);
+            Theme.StylePrimaryButton(iconButton1);
+            Theme.StyleSecondaryButton(iconButton2);
+
+            panelOutstanding.Resize += (s, e) => Theme.ApplyRoundedRegion(panelOutstanding, Theme.CardRadius);
+            Theme.ApplyRoundedRegion(panelOutstanding, Theme.CardRadius);
 
             // Set tooltips, placeholders, and tab indexes
             ToolTip toolTip = new ToolTip();
@@ -26,29 +35,22 @@ namespace WinFormsApp2
             iconButton2.TabIndex = 4;
             textBox1.TabStop = false; // readonly
 
-            // Move reload button next to customer dropdown visually
-            iconButton2.Anchor = AnchorStyles.None;
-            iconButton2.Size = new Size(35, 35);
-            iconButton2.IconSize = 20;
-
-            panel1.Resize += (s, e) =>
-            {
-                tableLayoutPanel1.Location = new Point(
-                    (panel1.Width - tableLayoutPanel1.Width) / 2,
-                    (panel1.Height - tableLayoutPanel1.Height) / 2
-                );
-                // Position refresh button next to combobox
-                iconButton2.Location = new Point(
-                    tableLayoutPanel1.Right + 10,
-                    tableLayoutPanel1.Top + 70 + (70 - iconButton2.Height) / 2 // align with row 1
-                );
-            };
+            panel1.Resize += (s, e) => CenterCard();
+            CenterCard();
 
             LoadCustomers();
             comboBox1.AutoCompleteMode   = AutoCompleteMode.SuggestAppend;
             comboBox1.AutoCompleteSource = AutoCompleteSource.ListItems;
             if (comboBox1.Items.Count > 0)
                 comboBox1.SelectedIndex = 0;
+        }
+
+        private void CenterCard()
+        {
+            if (cardPayment == null || panel1 == null) return;
+            int x = Math.Max(0, (panel1.ClientSize.Width - cardPayment.Width) / 2);
+            int y = Math.Max(0, (panel1.ClientSize.Height - cardPayment.Height) / 2);
+            cardPayment.Location = new Point(x, y);
         }
 
         /// <summary>
@@ -66,7 +68,7 @@ namespace WinFormsApp2
                 if (names.Count == 0)
                 {
                     MessageBox.Show("No data found", "Error",
-                        MessageBoxButtons.OK, MessageBoxIcon.Error);
+                        MessageBoxButtons.OK, MessageBoxIcon.Information);
                     return;
                 }
 
@@ -116,8 +118,7 @@ namespace WinFormsApp2
             {
                 PaymentService.RecordPayment(comboBox1.SelectedItem.ToString(), amount);
 
-                MessageBox.Show("Data updated successfully", "Success",
-                    MessageBoxButtons.OK, MessageBoxIcon.Information);
+                Toast.Show("Data updated successfully", FindForm());
 
                 UpdateDisplayedCredit();
             }
@@ -157,7 +158,10 @@ namespace WinFormsApp2
                 var customer = ctx.Customers.Find(comboBox1.SelectedItem.ToString());
 
                 if (customer is not null)
+                {
                     textBox1.Text = customer.Credit.ToString("0.00");
+                    textBox1.ForeColor = customer.Credit > 0m ? Theme.Danger : Theme.Success;
+                }
             }
             catch (Exception ex)
             {

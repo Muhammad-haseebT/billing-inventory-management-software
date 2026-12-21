@@ -1,5 +1,7 @@
 using WinFormsApp2.Data;
 using WinFormsApp2.Services;
+using WinFormsApp2.UI;
+using WinFormsApp2.UI.Controls;
 using Microsoft.EntityFrameworkCore;
 
 namespace WinFormsApp2
@@ -18,6 +20,37 @@ namespace WinFormsApp2
             tb = textBox12;
             textBox12.Focus();
             this.KeyPreview = true;
+
+            Theme.StylePrimaryButton(button2);
+            Theme.StyleLinkButton(button1);
+
+            panelRight.Resize += (s, e) => CenterCard();
+            panelLeft.Resize += (s, e) => CenterBrand();
+            CenterCard();
+            CenterBrand();
+        }
+
+        private void CenterCard()
+        {
+            if (panelCenter == null || panelRight == null) return;
+            int x = Math.Max(0, (panelRight.ClientSize.Width - panelCenter.Width) / 2);
+            int y = Math.Max(0, (panelRight.ClientSize.Height - panelCenter.Height) / 2);
+            panelCenter.Location = new Point(x, y);
+        }
+
+        private void CenterBrand()
+        {
+            if (panelLeft == null || labelAppName == null || labelTagline == null || pictureBox1 == null) return;
+            int gap1 = 12;
+            int gap2 = 4;
+            int total = pictureBox1.Height + gap1 + labelAppName.Height + gap2 + labelTagline.Height;
+            int top = Math.Max(16, (panelLeft.ClientSize.Height - total) / 2);
+            pictureBox1.Left = Math.Max(0, (panelLeft.ClientSize.Width - pictureBox1.Width) / 2);
+            pictureBox1.Top = top;
+            labelAppName.Left = 20;
+            labelAppName.Top = pictureBox1.Bottom + gap1;
+            labelTagline.Left = 20;
+            labelTagline.Top = labelAppName.Bottom + gap2;
         }
 
         private void label2_Click(object sender, EventArgs e) { }
@@ -56,12 +89,12 @@ namespace WinFormsApp2
 
                 if (loginOk)
                 {
-                    MessageBox.Show("Login Successful");
                     tb = textBox12;
                     Form3 form3 = new Form3();
                     form3.Show();
                     this.Hide();
                     form3.FormClosed += (s, args) => Application.Exit();
+                    Toast.Show("Login Successful", form3);
                 }
                 else
                 {
@@ -116,7 +149,15 @@ namespace WinFormsApp2
         {
             if (e.KeyCode == Keys.Enter)
             {
-                button2.PerformClick();
+                if (!button1.Focused)
+                {
+                    button2.PerformClick();
+                    e.SuppressKeyPress = true;
+                }
+            }
+            else if (e.KeyCode == Keys.Escape)
+            {
+                textBox2.Text = string.Empty;
             }
         }
     }

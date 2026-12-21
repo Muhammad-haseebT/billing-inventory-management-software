@@ -3,6 +3,8 @@ using Microsoft.EntityFrameworkCore;
 using WinFormsApp2.Data;
 using WinFormsApp2.Models;
 using WinFormsApp2.Services;
+using WinFormsApp2.UI;
+using WinFormsApp2.UI.Controls;
 
 namespace WinFormsApp2
 {
@@ -15,6 +17,38 @@ namespace WinFormsApp2
             InitializeComponent();
             textBox2.PasswordChar = '*';
             textBox1.Focus();
+            this.KeyPreview = true;
+
+            Theme.StylePrimaryButton(button2);
+            Theme.StyleLinkButton(button1);
+
+            panelRight.Resize += (s, e) => CenterCard();
+            panelLeft.Resize += (s, e) => CenterBrand();
+            CenterCard();
+            CenterBrand();
+        }
+
+        private void CenterCard()
+        {
+            if (panelCenter == null || panelRight == null) return;
+            int x = Math.Max(0, (panelRight.ClientSize.Width - panelCenter.Width) / 2);
+            int y = Math.Max(0, (panelRight.ClientSize.Height - panelCenter.Height) / 2);
+            panelCenter.Location = new Point(x, y);
+        }
+
+        private void CenterBrand()
+        {
+            if (panelLeft == null || labelAppName == null || labelTagline == null || pictureBox1 == null) return;
+            int gap1 = 12;
+            int gap2 = 4;
+            int total = pictureBox1.Height + gap1 + labelAppName.Height + gap2 + labelTagline.Height;
+            int top = Math.Max(16, (panelLeft.ClientSize.Height - total) / 2);
+            pictureBox1.Left = Math.Max(0, (panelLeft.ClientSize.Width - pictureBox1.Width) / 2);
+            pictureBox1.Top = top;
+            labelAppName.Left = 20;
+            labelAppName.Top = pictureBox1.Bottom + gap1;
+            labelTagline.Left = 20;
+            labelTagline.Top = labelAppName.Bottom + gap2;
         }
 
         private void pictureBox1_Click(object sender, EventArgs e) { }
@@ -67,29 +101,17 @@ namespace WinFormsApp2
                     return;
                 }
 
-                using var ctx = DatabaseService.CreateContext();
-
-                // Check for duplicate username before attempting insert
-                if (ctx.Accounts.Any(a => a.Username == textBox1.Text.Trim()))
+                // Duplicate check, password hashing and save live in AccountService.
+                if (!AccountService.Register(textBox1.Text.Trim(), textBox2.Text))
                 {
                     MessageBox.Show("Username already exists");
                     return;
                 }
 
-                // Hash the password before storing
-                string hashedPassword = BCrypt.Net.BCrypt.HashPassword(textBox2.Text);
-
-                ctx.Accounts.Add(new Account
-                {
-                    Username = textBox1.Text.Trim(),
-                    Password = hashedPassword
-                });
-                ctx.SaveChanges();
-
-                MessageBox.Show("Register successfully");
                 this.Hide();
                 Form1 form1 = new Form1();
                 form1.Show();
+                Toast.Show("Register successfully", form1);
             }
             catch (Exception ex)
             {
@@ -134,6 +156,22 @@ namespace WinFormsApp2
                     "Database Error",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error);
+            }
+        }
+
+        private void Form2_KeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.KeyCode == Keys.Enter)
+            {
+                if (!button1.Focused)
+                {
+                    button2.PerformClick();
+                    e.SuppressKeyPress = true;
+                }
+            }
+            else if (e.KeyCode == Keys.Escape)
+            {
+                textBox2.Text = string.Empty;
             }
         }
     }

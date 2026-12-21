@@ -1,16 +1,18 @@
+using WinFormsApp2.UI;
+using WinFormsApp2.UI.Controls;
+
 namespace WinFormsApp2
 {
     partial class Invoice
     {
-        /// <summary> 
+        /// <summary>
         /// Required designer variable.
         /// </summary>
         private System.ComponentModel.IContainer components = null;
 
-        /// <summary> 
+        /// <summary>
         /// Clean up any resources being used.
         /// </summary>
-        /// <param name="disposing">true if managed resources should be disposed; otherwise, false.</param>
         protected override void Dispose(bool disposing)
         {
             if (disposing && (components != null))
@@ -22,21 +24,19 @@ namespace WinFormsApp2
 
         #region Component Designer generated code
 
-        /// <summary> 
-        /// Required method for Designer support - do not modify 
-        /// the contents of this method with the code editor.
-        /// </summary>
         private void InitializeComponent()
         {
-            DataGridViewCellStyle dataGridViewCellStyle1 = new DataGridViewCellStyle();
-            DataGridViewCellStyle dataGridViewCellStyle2 = new DataGridViewCellStyle();
-            DataGridViewCellStyle dataGridViewCellStyle3 = new DataGridViewCellStyle();
-            DataGridViewCellStyle dataGridViewCellStyle4 = new DataGridViewCellStyle();
-            dataGridView1 = new DataGridView();
             panel1 = new Panel();
+            tableInvoiceTop = new TableLayoutPanel();
+            labelPageTitle = new Label();
             iconButton1 = new FontAwesome.Sharp.IconButton();
+            panelSearchInvoice = new Panel();
             textBox1 = new TextBox();
+            textBox1Host = new InputHost(textBox1);
+            iconSearchInvoice = new FontAwesome.Sharp.IconPictureBox();
             label1 = new Label();
+            cardInvoiceGrid = new CardPanel();
+            dataGridView1 = new DataGridView();
             Column1 = new DataGridViewTextBoxColumn();
             Column2 = new DataGridViewTextBoxColumn();
             Column6 = new DataGridViewTextBoxColumn();
@@ -47,207 +47,249 @@ namespace WinFormsApp2
             Column8 = new DataGridViewTextBoxColumn();
             Column10 = new DataGridViewTextBoxColumn();
             Column5 = new DataGridViewButtonColumn();
-            ((System.ComponentModel.ISupportInitialize)dataGridView1).BeginInit();
+            emptyStateInvoices = new EmptyState();
             panel1.SuspendLayout();
+            tableInvoiceTop.SuspendLayout();
+            panelSearchInvoice.SuspendLayout();
+            ((System.ComponentModel.ISupportInitialize)iconSearchInvoice).BeginInit();
+            cardInvoiceGrid.SuspendLayout();
+            cardInvoiceGrid.Body.SuspendLayout();
+            ((System.ComponentModel.ISupportInitialize)dataGridView1).BeginInit();
             SuspendLayout();
-            // 
-            // dataGridView1 - invoice list grid
-            // 
+
+            // ── Top area: title, refresh, search ───────────────────────────
+            panel1.BackColor = Theme.PageBg;
+            panel1.Dock = DockStyle.Top;
+            panel1.Location = new Point(0, 0);
+            panel1.Name = "panel1";
+            panel1.Padding = new Padding(0, 0, 0, 8);
+            panel1.Size = new Size(1152, 116);
+            panel1.TabIndex = 0;
+            panel1.Paint += panel1_Paint;
+            panel1.Controls.Add(tableInvoiceTop);
+
+            tableInvoiceTop.BackColor = Theme.PageBg;
+            tableInvoiceTop.ColumnCount = 2;
+            tableInvoiceTop.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+            tableInvoiceTop.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+            tableInvoiceTop.Dock = DockStyle.Fill;
+            tableInvoiceTop.Location = new Point(0, 0);
+            tableInvoiceTop.Margin = Padding.Empty;
+            tableInvoiceTop.Name = "tableInvoiceTop";
+            tableInvoiceTop.RowCount = 2;
+            tableInvoiceTop.RowStyles.Add(new RowStyle(SizeType.Absolute, 48F));
+            tableInvoiceTop.RowStyles.Add(new RowStyle(SizeType.Absolute, 60F));
+            tableInvoiceTop.Size = new Size(1152, 108);
+            tableInvoiceTop.TabIndex = 0;
+
+            labelPageTitle.AutoSize = false;
+            labelPageTitle.BackColor = Theme.PageBg;
+            labelPageTitle.Dock = DockStyle.Fill;
+            labelPageTitle.Font = Theme.PageTitleFont;
+            labelPageTitle.ForeColor = Theme.TextPrimary;
+            labelPageTitle.Margin = Padding.Empty;
+            labelPageTitle.Name = "labelPageTitle";
+            labelPageTitle.Text = "Invoices";
+            labelPageTitle.TextAlign = ContentAlignment.MiddleLeft;
+            tableInvoiceTop.Controls.Add(labelPageTitle, 0, 0);
+
+            iconButton1.Anchor = AnchorStyles.Right;
+            iconButton1.Cursor = Cursors.Hand;
+            iconButton1.FlatStyle = FlatStyle.Flat;
+            iconButton1.Font = Theme.ButtonFont;
+            iconButton1.IconChar = FontAwesome.Sharp.IconChar.Refresh;
+            iconButton1.IconColor = Theme.TextPrimary;
+            iconButton1.IconFont = FontAwesome.Sharp.IconFont.Auto;
+            iconButton1.IconSize = 16;
+            iconButton1.Margin = new Padding(8, 6, 0, 6);
+            iconButton1.Name = "iconButton1";
+            iconButton1.Size = new Size(104, 36);
+            iconButton1.TabIndex = 1;
+            iconButton1.Text = "Refresh";
+            iconButton1.TextImageRelation = TextImageRelation.ImageBeforeText;
+            iconButton1.UseVisualStyleBackColor = false;
+            iconButton1.Click += iconButton1_Click;
+            tableInvoiceTop.Controls.Add(iconButton1, 1, 0);
+
+            panelSearchInvoice.BackColor = Theme.PageBg;
+            panelSearchInvoice.Dock = DockStyle.Fill;
+            panelSearchInvoice.Location = new Point(0, 48);
+            panelSearchInvoice.Margin = Padding.Empty;
+            panelSearchInvoice.Name = "panelSearchInvoice";
+            panelSearchInvoice.Size = new Size(1032, 60);
+            panelSearchInvoice.Controls.Add(textBox1Host);
+            panelSearchInvoice.Controls.Add(label1);
+            panelSearchInvoice.Controls.Add(iconButton1);
+            tableInvoiceTop.Controls.Add(panelSearchInvoice, 0, 1);
+
+            label1.AutoSize = true;
+            label1.Dock = DockStyle.Left;
+            label1.Name = "label1";
+            label1.Text = "Customer Name";
+            label1.Visible = false;
+
+            textBox1.BackColor = Color.White;
+            textBox1.BorderStyle = BorderStyle.None;
+            textBox1.Font = Theme.BodyFont;
+            textBox1.ForeColor = Theme.TextPrimary;
+            textBox1.Location = new Point(36, 8);
+            textBox1.Name = "textBox1";
+            textBox1.PlaceholderText = "Search by customer name...";
+            textBox1.Size = new Size(330, 23);
+            textBox1.TabIndex = 2;
+            textBox1.TextChanged += textBox1_TextChanged_1;
+
+            iconSearchInvoice.BackColor = Color.White;
+            iconSearchInvoice.IconChar = FontAwesome.Sharp.IconChar.Search;
+            iconSearchInvoice.IconColor = Theme.TextSecondary;
+            iconSearchInvoice.IconFont = FontAwesome.Sharp.IconFont.Auto;
+            iconSearchInvoice.IconSize = 14;
+            iconSearchInvoice.Location = new Point(10, 8);
+            iconSearchInvoice.Name = "iconSearchInvoice";
+            iconSearchInvoice.Size = new Size(20, 20);
+            iconSearchInvoice.SizeMode = PictureBoxSizeMode.CenterImage;
+            iconSearchInvoice.TabIndex = 0;
+            iconSearchInvoice.TabStop = false;
+
+            textBox1Host.BackColor = Theme.InputBg;
+            textBox1Host.BorderColor = Theme.InputBorder;
+            textBox1Host.CornerRadius = Theme.CardRadius;
+            textBox1Host.FocusColor = Theme.Accent;
+            textBox1Host.Location = new Point(0, 12);
+            textBox1Host.Name = "textBox1Host";
+            textBox1Host.ShowFocusRing = true;
+            textBox1Host.Size = new Size(380, 36);
+            textBox1Host.TabIndex = 0;
+            textBox1Host.LeftAccessory = iconSearchInvoice;
+
+            // ── Grid card ──────────────────────────────────────────────────
+            cardInvoiceGrid.Dock = DockStyle.Fill;
+            cardInvoiceGrid.Location = new Point(0, 116);
+            cardInvoiceGrid.Name = "cardInvoiceGrid";
+            cardInvoiceGrid.Padding = new Padding(8);
+            cardInvoiceGrid.Size = new Size(1152, 724);
+            cardInvoiceGrid.TabIndex = 1;
+            cardInvoiceGrid.Title = "";
+            cardInvoiceGrid.Body.Controls.Add(emptyStateInvoices);
+            cardInvoiceGrid.Body.Controls.Add(dataGridView1);
+
             dataGridView1.AllowUserToAddRows = false;
             dataGridView1.AllowUserToDeleteRows = false;
-            dataGridView1.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.AllCells;
-            dataGridView1.AutoSizeRowsMode = DataGridViewAutoSizeRowsMode.AllCells;
-            dataGridView1.BackgroundColor = Color.FromArgb(38, 32, 80);
+            dataGridView1.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
+            dataGridView1.BackgroundColor = Theme.CardBg;
             dataGridView1.BorderStyle = BorderStyle.None;
-            dataGridView1.GridColor = Color.FromArgb(60, 55, 110);
-            dataGridView1.CellBorderStyle = DataGridViewCellBorderStyle.SingleHorizontal;
-            dataGridView1.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.None;
-            dataGridViewCellStyle1.Alignment = DataGridViewContentAlignment.MiddleLeft;
-            dataGridViewCellStyle1.BackColor = Color.FromArgb(45, 40, 90);
-            dataGridViewCellStyle1.Font = new Font("Segoe UI", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            dataGridViewCellStyle1.ForeColor = Color.White;
-            dataGridViewCellStyle1.SelectionBackColor = SystemColors.ButtonShadow;
-            dataGridViewCellStyle1.SelectionForeColor = SystemColors.HighlightText;
-            dataGridViewCellStyle1.WrapMode = DataGridViewTriState.True;
-            dataGridView1.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle1;
-            dataGridView1.ColumnHeadersHeight = 50;
             dataGridView1.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
-            dataGridView1.Columns.AddRange(new DataGridViewColumn[] { Column1, Column2, Column6, Column3, Column4, Column9, Column7, Column8, Column10, Column5 });
-            dataGridViewCellStyle2.Alignment = DataGridViewContentAlignment.MiddleLeft;
-            dataGridViewCellStyle2.BackColor = Color.FromArgb(38, 32, 80);
-            dataGridViewCellStyle2.Font = new Font("Segoe UI", 9F);
-            dataGridViewCellStyle2.ForeColor = Color.White;
-            dataGridViewCellStyle2.SelectionBackColor = Color.FromArgb(172, 126, 241);
-            dataGridViewCellStyle2.SelectionForeColor = Color.White;
-            dataGridViewCellStyle2.WrapMode = DataGridViewTriState.False;
-            dataGridView1.DefaultCellStyle = dataGridViewCellStyle2;
+            dataGridView1.Columns.AddRange(new DataGridViewColumn[]
+            {
+                Column1, Column2, Column6, Column3, Column4, Column9, Column7, Column8, Column10, Column5
+            });
             dataGridView1.Dock = DockStyle.Fill;
             dataGridView1.EnableHeadersVisualStyles = false;
             dataGridView1.Location = new Point(0, 0);
             dataGridView1.Name = "dataGridView1";
-            dataGridViewCellStyle3.Alignment = DataGridViewContentAlignment.MiddleLeft;
-            dataGridViewCellStyle3.BackColor = Color.FromArgb(45, 40, 90);
-            dataGridViewCellStyle3.Font = new Font("Segoe UI", 10F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            dataGridViewCellStyle3.ForeColor = Color.White;
-            dataGridViewCellStyle3.SelectionBackColor = SystemColors.Highlight;
-            dataGridViewCellStyle3.SelectionForeColor = Color.White;
-            dataGridViewCellStyle3.WrapMode = DataGridViewTriState.True;
-            dataGridView1.RowHeadersDefaultCellStyle = dataGridViewCellStyle3;
+            dataGridView1.ReadOnly = true;
             dataGridView1.RowHeadersVisible = false;
-            dataGridView1.RowHeadersWidth = 25;
-            dataGridView1.RowHeadersWidthSizeMode = DataGridViewRowHeadersWidthSizeMode.DisableResizing;
-            dataGridViewCellStyle4.ForeColor = Color.White;
-            dataGridViewCellStyle4.BackColor = Color.FromArgb(44, 38, 88);
-            dataGridViewCellStyle4.Padding = new Padding(5);
-            dataGridViewCellStyle4.SelectionBackColor = Color.FromArgb(172, 126, 241);
-            dataGridViewCellStyle4.SelectionForeColor = Color.White;
-            dataGridView1.AlternatingRowsDefaultCellStyle = dataGridViewCellStyle4;
-            dataGridView1.RowsDefaultCellStyle.BackColor = Color.FromArgb(38, 32, 80);
-            dataGridView1.RowsDefaultCellStyle.ForeColor = Color.White;
-            dataGridView1.RowTemplate.Height = 40;
-            dataGridView1.RowTemplate.Resizable = DataGridViewTriState.False;
+            dataGridView1.RowTemplate.Height = 36;
             dataGridView1.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
+            dataGridView1.Size = new Size(1136, 708);
             dataGridView1.TabIndex = 8;
             dataGridView1.CellContentClick += dataGridView1_CellContentClick;
-            // 
-            // panel1 - top search bar
-            // 
-            panel1.AutoSizeMode = AutoSizeMode.GrowAndShrink;
-            panel1.Controls.Add(iconButton1);
-            panel1.Controls.Add(textBox1);
-            panel1.Controls.Add(label1);
-            panel1.Dock = DockStyle.Top;
-            panel1.Height = 65;
-            panel1.Padding = new Padding(15, 10, 15, 10);
-            panel1.BackColor = Color.FromArgb(31, 30, 68);
-            panel1.Name = "panel1";
-            panel1.TabIndex = 7;
-            panel1.Paint += panel1_Paint;
-            // 
-            // label1 - "Customer Name" search label
-            // 
-            label1.AutoSize = true;
-            label1.Font = new Font("Segoe UI", 11F, FontStyle.Regular);
-            label1.ForeColor = Color.FromArgb(200, 190, 240);
-            label1.Dock = DockStyle.Left;
-            label1.Width = 180;
-            label1.Name = "label1";
-            label1.TabIndex = 1;
-            label1.Text = "Customer Name";
-            label1.TextAlign = ContentAlignment.MiddleLeft;
-            label1.Padding = new Padding(0, 0, 5, 0);
-            // 
-            // textBox1 - search input
-            // 
-            textBox1.BackColor = Color.FromArgb(50, 45, 100);
-            textBox1.ForeColor = Color.White;
-            textBox1.BorderStyle = BorderStyle.FixedSingle;
-            textBox1.Font = new Font("Segoe UI", 11F);
-            textBox1.Dock = DockStyle.Left;
-            textBox1.Width = 300;
-            textBox1.Name = "textBox1";
-            textBox1.TabIndex = 2;
-            textBox1.TextChanged += textBox1_TextChanged_1;
-            // 
-            // iconButton1 - refresh button
-            // 
-            iconButton1.FlatStyle = FlatStyle.Flat;
-            iconButton1.FlatAppearance.BorderColor = Color.FromArgb(172, 126, 241);
-            iconButton1.FlatAppearance.BorderSize = 1;
-            iconButton1.BackColor = Color.FromArgb(50, 45, 100);
-            iconButton1.ForeColor = Color.White;
-            iconButton1.Cursor = Cursors.Hand;
-            iconButton1.IconChar = FontAwesome.Sharp.IconChar.Refresh;
-            iconButton1.IconColor = Color.White;
-            iconButton1.IconFont = FontAwesome.Sharp.IconFont.Auto;
-            iconButton1.IconSize = 28;
-            iconButton1.Dock = DockStyle.Right;
-            iconButton1.Width = 50;
-            iconButton1.Name = "iconButton1";
-            iconButton1.TabIndex = 3;
-            iconButton1.UseVisualStyleBackColor = false;
-            iconButton1.Click += iconButton1_Click;
-            // 
-            // Column1
-            // 
+
             Column1.AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
-            Column1.FillWeight = 39.5833321F;
-            Column1.HeaderText = "id";
+            Column1.FillWeight = 7F;
+            Column1.HeaderText = "ID";
             Column1.Name = "Column1";
-            // 
-            // Column2
-            // 
+            Column1.ReadOnly = true;
+
             Column2.AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
-            Column2.FillWeight = 124.158089F;
-            Column2.HeaderText = "name";
+            Column2.FillWeight = 20F;
+            Column2.HeaderText = "Customer";
             Column2.Name = "Column2";
-            // 
-            // Column6
-            // 
+            Column2.ReadOnly = true;
+
             Column6.AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
-            Column6.HeaderText = "path";
+            Column6.HeaderText = "Path";
             Column6.Name = "Column6";
-            // 
-            // Column3
-            // 
+            Column6.ReadOnly = true;
+            Column6.Visible = false;
+
             Column3.AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
-            Column3.FillWeight = 120.1744F;
-            Column3.HeaderText = "date";
+            Column3.FillWeight = 14F;
+            Column3.HeaderText = "Date";
             Column3.Name = "Column3";
-            // 
-            // Column4
-            // 
+            Column3.ReadOnly = true;
+
             Column4.AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
-            Column4.FillWeight = 116.084206F;
-            Column4.HeaderText = "sale";
+            Column4.FillWeight = 12F;
+            Column4.HeaderText = "Sale";
             Column4.Name = "Column4";
-            // 
-            // Column9
-            // 
+            Column4.ReadOnly = true;
+
             Column9.AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
+            Column9.FillWeight = 12F;
             Column9.HeaderText = "Purchase";
             Column9.Name = "Column9";
-            // 
-            // Column7
-            // 
+            Column9.ReadOnly = true;
+
             Column7.AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
-            Column7.HeaderText = "profit";
+            Column7.FillWeight = 11F;
+            Column7.HeaderText = "Profit";
             Column7.Name = "Column7";
-            // 
-            // Column8
-            // 
+            Column7.ReadOnly = true;
+
             Column8.AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
-            Column8.HeaderText = "recieved";
+            Column8.FillWeight = 12F;
+            Column8.HeaderText = "Received";
             Column8.Name = "Column8";
-            // 
-            // Column10
-            // 
+            Column8.ReadOnly = true;
+
+            Column10.AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
+            Column10.FillWeight = 10F;
             Column10.HeaderText = "Credit";
             Column10.Name = "Column10";
-            Column10.Width = 119;
-            // 
-            // Column5
-            // 
-            Column5.HeaderText = "View";
+            Column10.ReadOnly = true;
+
+            Column5.AutoSizeMode = DataGridViewAutoSizeColumnMode.None;
+            Column5.FlatStyle = FlatStyle.Flat;
+            Column5.HeaderText = "PDF";
             Column5.Name = "Column5";
-            Column5.Resizable = DataGridViewTriState.True;
-            Column5.Text = "view";
-            Column5.ToolTipText = "asd";
-            Column5.Width = 84;
-            // 
-            // Invoice
-            // 
-            AutoScaleDimensions = new SizeF(7F, 15F);
-            AutoScaleMode = AutoScaleMode.Font;
-            BackColor = Color.FromArgb(38, 32, 80);
-            Controls.Add(dataGridView1);
+            Column5.ReadOnly = true;
+            Column5.Resizable = DataGridViewTriState.False;
+            Column5.Text = "Open PDF";
+            Column5.ToolTipText = "Open the invoice PDF";
+            Column5.UseColumnTextForButtonValue = true;
+            Column5.Width = 100;
+
+            emptyStateInvoices.Dock = DockStyle.Fill;
+            emptyStateInvoices.Icon = FontAwesome.Sharp.IconChar.FileInvoice;
+            emptyStateInvoices.Location = new Point(0, 0);
+            emptyStateInvoices.Name = "emptyStateInvoices";
+            emptyStateInvoices.Size = new Size(1136, 708);
+            emptyStateInvoices.TabIndex = 1;
+            emptyStateInvoices.Text = "No invoices yet";
+            emptyStateInvoices.Visible = false;
+
+            // ── Invoice ────────────────────────────────────────────────────
+            AutoScaleDimensions = new SizeF(96F, 96F);
+            AutoScaleMode = AutoScaleMode.Dpi;
+            BackColor = Theme.PageBg;
+            Controls.Add(cardInvoiceGrid);
             Controls.Add(panel1);
+            Font = Theme.BodyFont;
+            ForeColor = Theme.TextPrimary;
             Name = "Invoice";
-            Padding = new Padding(0);
+            Padding = new Padding(24);
+            Size = new Size(1200, 888);
             Load += Invoice_Load;
-            ((System.ComponentModel.ISupportInitialize)dataGridView1).EndInit();
+
             panel1.ResumeLayout(false);
-            panel1.PerformLayout();
+            tableInvoiceTop.ResumeLayout(false);
+            panelSearchInvoice.ResumeLayout(false);
+            panelSearchInvoice.PerformLayout();
+            ((System.ComponentModel.ISupportInitialize)iconSearchInvoice).EndInit();
+            cardInvoiceGrid.ResumeLayout(false);
+            cardInvoiceGrid.Body.ResumeLayout(false);
+            ((System.ComponentModel.ISupportInitialize)dataGridView1).EndInit();
             ResumeLayout(false);
         }
 
@@ -256,6 +298,7 @@ namespace WinFormsApp2
         private DataGridView dataGridView1;
         private Panel panel1;
         private TextBox textBox1;
+        private InputHost textBox1Host;
         private Label label1;
         private FontAwesome.Sharp.IconButton iconButton1;
         private DataGridViewTextBoxColumn Column1;
@@ -268,5 +311,11 @@ namespace WinFormsApp2
         private DataGridViewTextBoxColumn Column8;
         private DataGridViewTextBoxColumn Column10;
         private DataGridViewButtonColumn Column5;
+        private TableLayoutPanel tableInvoiceTop;
+        private Label labelPageTitle;
+        private Panel panelSearchInvoice;
+        private FontAwesome.Sharp.IconPictureBox iconSearchInvoice;
+        private CardPanel cardInvoiceGrid;
+        private EmptyState emptyStateInvoices;
     }
 }

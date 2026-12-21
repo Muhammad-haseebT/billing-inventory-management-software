@@ -1,7 +1,8 @@
 using WinFormsApp2.Data;
 using WinFormsApp2.Models;
 using WinFormsApp2.Services;
-
+using WinFormsApp2.UI;
+using WinFormsApp2.UI.Controls;
 
 namespace WinFormsApp2
 {
@@ -10,10 +11,60 @@ namespace WinFormsApp2
         public Invoice()
         {
             InitializeComponent();
+
+            Theme.ApplyPage(this);
+            Theme.StyleGrid(dataGridView1);
+            Theme.AlignRight(dataGridView1, "Column4", "Column9", "Column7", "Column8", "Column10");
+            Theme.StyleGridLinkButton(Column5, Theme.Accent);
+            Theme.StyleSecondaryButton(iconButton1);
+
+            Column5.Text = "Open PDF";
+            Column5.UseColumnTextForButtonValue = true;
+
+            dataGridView1.CellFormatting += DataGridView1_CellFormatting;
+            dataGridView1.RowsAdded += (s, e) => UpdateInvoiceEmptyState();
+            dataGridView1.RowsRemoved += (s, e) => UpdateInvoiceEmptyState();
+
             LoadAllData();
+            UpdateInvoiceEmptyState();
         }
 
-        private void Invoice_Load(object sender, EventArgs e) { }
+        private void UpdateInvoiceEmptyState()
+        {
+            string text = string.IsNullOrWhiteSpace(textBox1.Text)
+                ? "No invoices yet"
+                : "No invoices match your search";
+            emptyStateInvoices.UpdateState(dataGridView1, text);
+        }
+
+        private void DataGridView1_CellFormatting(object? sender, DataGridViewCellFormattingEventArgs e)
+        {
+            if (e.RowIndex < 0 || e.ColumnIndex < 0) return;
+
+            string columnName = dataGridView1.Columns[e.ColumnIndex].Name;
+            bool isMoney = columnName == "Column4" || columnName == "Column9" ||
+                           columnName == "Column7" || columnName == "Column8" ||
+                           columnName == "Column10";
+            if (!isMoney) return;
+
+            if (decimal.TryParse(Convert.ToString(e.Value), out decimal amount))
+            {
+                if (columnName == "Column10")
+                {
+                    bool hasCredit = amount > 0m;
+                    e.CellStyle!.ForeColor = hasCredit ? Theme.Danger : Theme.Success;
+                    e.CellStyle.SelectionForeColor = hasCredit ? Theme.Danger : Theme.Success;
+                }
+
+                e.Value = Theme.Money(amount);
+                e.FormattingApplied = true;
+            }
+        }
+
+        private void Invoice_Load(object sender, EventArgs e)
+        {
+            UpdateInvoiceEmptyState();
+        }
 
         /// <summary>
         /// Loads all invoices into the grid.
@@ -115,6 +166,7 @@ namespace WinFormsApp2
                 if (string.IsNullOrWhiteSpace(textBox1.Text))
                 {
                     LoadAllData();
+                    UpdateInvoiceEmptyState();
                     return;
                 }
 
@@ -142,6 +194,8 @@ namespace WinFormsApp2
                         inv.Credit.ToString()
                     );
                 }
+
+                UpdateInvoiceEmptyState();
             }
             catch (Exception ex)
             {
@@ -154,6 +208,7 @@ namespace WinFormsApp2
         private void iconButton1_Click(object sender, EventArgs e)
         {
             LoadAllData();
+            UpdateInvoiceEmptyState();
         }
 
         private void panel1_Paint(object sender, PaintEventArgs e) { }
