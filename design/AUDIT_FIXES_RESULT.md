@@ -178,3 +178,31 @@ Only the build, the 29 tests, the off-screen lifecycle harness A-G, the schema-g
 - Startup error dialogs for missing config / old schema (unit test covers `SchemaCheck` exception type and message only; `Program.Main` dialogs not clicked).
 - Real database `AP_Project` migration (never connected to it).
 - Performance with a large database.
+
+---
+
+## Follow-up: empty-state instead of modal on a fresh database
+
+Commit: `fix: empty-state instead of modal on fresh database`.
+
+- **upledger (fixed):** the modal `MessageBox.Show("No data found", ...)` in `LoadCustomers` is removed. `upledger.cs:12,14,29-37` creates an `EmptyState` overlay on `cardPayment.Body` with the text "No customers with credit yet. Customers appear here after their first sale." and icon `Users`. `upledger.cs:88-112` fills the customer list and calls `UpdateCustomerState()` (`:117-125`), which shows or hides the overlay and enables/disables the amount box (`textBox2`) and Save Payment (`iconButton1`). The save `finally` (`:179-183`) re-enables Save only when customers exist. Handler names, `PaymentService.RecordPayment`, validation, `ErrorProvider` and the DB-error dialog are unchanged. No `*.Designer.cs` edit.
+- **Other screens checked for constructor-load modals on an empty database:**
+  - `sell.cs:50,193-216`: loads product names into the combo box; no modal on an empty list (only an Error ID dialog in the DB-error catch). No change.
+  - `stock.cs:40,74-89`: `LoadProducts` loads names into the combo box; no modal on an empty list. No change.
+  - `addproduct.cs`: constructor does not query the database; no modal. No change.
+  - `Invoice.cs:35`, `Ledger.cs:31`, `overall.cs:31`, `UserControl2.cs:33`: async loads already show the existing `EmptyState` overlays (`emptyStateInvoices`, `emptyStateLedger`, `emptyStateCustomers`, `emptyStateProducts`) when empty; no empty-database modal. No change.
+  - **Found:** only `upledger` showed a modal on an empty database.
+- **Verification (ran):** `dotnet build WinFormsApp2.sln -v minimal` -> `Build succeeded. 0 Warning(s) 0 Error(s)`; `dotnet test WinFormsApp2.Tests/WinFormsApp2.Tests.csproj --no-build -v minimal` -> `Passed! - Failed: 0, Passed: 29, Skipped: 0, Total: 29`; fresh-install schema test -> 1/1 passed. Temporary off-screen smoke harness (outside project, deleted) on `AP_Project_Test` with fresh schema and 0 customers (1 seeded account) printed:
+
+```
+PRECHECK customers=0 accounts=1
+SMOKE START
+AFTER_LOGIN shellVisible=True emptyStateVisible=True emptyText="No customers with credit yet. Customers appear here after their first sale." amountEnabled=False saveEnabled=False comboItems=0 customersInDb=0
+AFTER_RELOAD emptyStateVisible=False amountEnabled=True saveEnabled=True comboItems=1 customersInDb=1
+LOG: before=False after=False
+SMOKE_DONE exit=True visibleForms=0 openForms=[]
+SMOKE_EXIT=0
+```
+
+  The click on Sign in returned normally (a modal dialog would have blocked it and hit the 10 s watchdog). `logs\app.log` was absent before and after.
+- **UNVERIFIED:** visual look of the overlay on the card (text wrapping, icon position), real mouse click on Reload/Sign in, and the real `.exe` window this time (login smoke ran through the off-screen harness; log check was the harness base-dir `logs\app.log`, and `bin\Debug\net8.0-windows\logs\app.log` was not created).

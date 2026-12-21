@@ -9,7 +9,9 @@ namespace WinFormsApp2
     public partial class upledger : UserControl
     {
         private bool _isSaving = false;
+        private bool _hasCustomers = false;
         private readonly ErrorProvider _errors;
+        private readonly EmptyState _emptyState;
 
         public upledger()
         {
@@ -23,6 +25,16 @@ namespace WinFormsApp2
             ValidationUi.ClearOnSelect(_errors, comboBox1Host, comboBox1);
             ValidationUi.ClearOnEdit(_errors, textBox2Host, textBox2);
             ApplyDesign();
+
+            _emptyState = new EmptyState
+            {
+                Name = "emptyStatePayment",
+                Icon = IconChar.Users,
+                Text = "No customers with credit yet. Customers appear here after their first sale.",
+                Visible = false
+            };
+            cardPayment.Body.Controls.Add(_emptyState);
+            _emptyState.BringToFront();
 
             panelOutstanding.Resize += (s, e) => Theme.ApplyRoundedRegion(panelOutstanding, Theme.CardRadius);
             Theme.ApplyRoundedRegion(panelOutstanding, Theme.CardRadius);
@@ -82,15 +94,14 @@ namespace WinFormsApp2
                 using var ctx = DatabaseService.CreateContext();
                 var names = ctx.Customers.Select(c => c.Cname).OrderBy(n => n).ToList();
 
-                if (names.Count == 0)
-                {
-                    MessageBox.Show("No data found", "Error",
-                        MessageBoxButtons.OK, MessageBoxIcon.Information);
-                    return;
-                }
-
+                _hasCustomers = names.Count > 0;
                 foreach (var name in names)
                     comboBox1.Items.Add(name);
+
+                UpdateCustomerState();
+
+                if (!_hasCustomers)
+                    textBox1.Text = string.Empty;
             }
             catch (Exception ex)
             {
@@ -98,6 +109,19 @@ namespace WinFormsApp2
                 MessageBox.Show($"Could not load customers.\n\nError ID: {errorId}", "Error",
                     MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
+        }
+
+        /// <summary>
+        /// Shows the inline empty state and disables the payment input while no customers exist.
+        /// </summary>
+        private void UpdateCustomerState()
+        {
+            _emptyState.Visible = !_hasCustomers;
+            if (_emptyState.Visible)
+                _emptyState.BringToFront();
+
+            textBox2.Enabled = _hasCustomers;
+            iconButton1.Enabled = _hasCustomers && !_isSaving;
         }
 
         /// <summary>
@@ -155,7 +179,7 @@ namespace WinFormsApp2
             finally
             {
                 _isSaving = false;
-                iconButton1.Enabled = true;
+                iconButton1.Enabled = _hasCustomers;
             }
         }
 
