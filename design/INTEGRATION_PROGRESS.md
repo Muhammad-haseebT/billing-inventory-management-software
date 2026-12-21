@@ -39,4 +39,6 @@ Update this file after every step.
 - [x] Code commit `78e2fd8` (`fix: async read-only screens, inline validation, accessibility and step 4 UI bugs`)
 - [x] `design/INTEGRATION_RESULT.md`
 - [x] Rule 4 diff stat evidence: only `Services/DashboardService.cs` (193 insertions)
-- [ ] Final docs commit
+- [x] Docs commit `9831550` (`docs: integration result, step 3 and step 4 changes`)
+- [x] Resume checkpoint `task.md` added (status, commits, rules, environment, UNVERIFIED list, re-check commands)
+- [x] Re-verified on resume: build 0 warnings / 0 errors, tests 26/26 passed (AP_Project_Test)
