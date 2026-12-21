@@ -1,3 +1,6 @@
+using WinFormsApp2.UI;
+using WinFormsApp2.UI.Controls;
+
 namespace WinFormsApp2
 {
     partial class Form1
@@ -10,7 +13,6 @@ namespace WinFormsApp2
         /// <summary>
         ///  Clean up any resources being used.
         /// </summary>
-        /// <param name="disposing">true if managed resources should be disposed; otherwise, false.</param>
         protected override void Dispose(bool disposing)
         {
             if (disposing && (components != null))
@@ -22,217 +24,305 @@ namespace WinFormsApp2
 
         #region Windows Form Designer generated code
 
-        /// <summary>
-        ///  Required method for Designer support - do not modify
-        ///  the contents of this method with the code editor.
-        /// </summary>
         private void InitializeComponent()
         {
             System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(Form1));
+            panelLeft = new GradientPanel();
             pictureBox1 = new PictureBox();
+            labelAppName = new Label();
+            labelTagline = new Label();
+            panelRight = new Panel();
+            panelCenter = new Panel();
+            cardLogin = new CardPanel();
             label1 = new Label();
-            textBox12 = new TextBox();
+            labelCaption = new Label();
             label2 = new Label();
-            textBox2 = new TextBox();
+            textBox12 = new TextBox();
+            textBox12Host = new InputHost(textBox12);
             label3 = new Label();
+            textBox2 = new TextBox();
+            textBox2Host = new InputHost(textBox2);
+            iconPictureBox1 = new FontAwesome.Sharp.IconPictureBox();
             label4 = new Label();
             button1 = new Button();
             button2 = new Button();
-            iconPictureBox1 = new FontAwesome.Sharp.IconPictureBox();
-            panelCenter = new Panel();
+            panelLeft.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)pictureBox1).BeginInit();
-            ((System.ComponentModel.ISupportInitialize)iconPictureBox1).BeginInit();
+            panelRight.SuspendLayout();
             panelCenter.SuspendLayout();
+            cardLogin.SuspendLayout();
+            cardLogin.Body.SuspendLayout();
+            ((System.ComponentModel.ISupportInitialize)iconPictureBox1).BeginInit();
             SuspendLayout();
-            // 
-            // panelCenter - centered container for all login controls
-            // 
-            panelCenter.Anchor = AnchorStyles.None;
-            panelCenter.BackColor = Color.Transparent;
-            panelCenter.Size = new Size(480, 660);
-            panelCenter.Location = new Point((570 - 480) / 2, 20);
-            panelCenter.Controls.Add(pictureBox1);
-            panelCenter.Controls.Add(label1);
-            panelCenter.Controls.Add(label2);
-            panelCenter.Controls.Add(textBox12);
-            panelCenter.Controls.Add(label3);
-            panelCenter.Controls.Add(textBox2);
-            panelCenter.Controls.Add(iconPictureBox1);
-            panelCenter.Controls.Add(label4);
-            panelCenter.Controls.Add(button1);
-            panelCenter.Controls.Add(button2);
-            // 
-            // pictureBox1
-            // 
+
+            // ── Left brand panel ───────────────────────────────────────────
+            panelLeft.Angle = 0F;
+            panelLeft.Dock = DockStyle.Left;
+            panelLeft.EndColor = Color.FromArgb(49, 46, 129);
+            panelLeft.Location = new Point(0, 0);
+            panelLeft.Name = "panelLeft";
+            panelLeft.Size = new Size(420, 660);
+            panelLeft.StartColor = Color.FromArgb(15, 23, 42);
+            panelLeft.TabIndex = 1;
+            panelLeft.Controls.Add(pictureBox1);
+            panelLeft.Controls.Add(labelAppName);
+            panelLeft.Controls.Add(labelTagline);
+
+            pictureBox1.BackColor = Color.Transparent;
             pictureBox1.Image = (Image)resources.GetObject("pictureBox1.Image");
+            pictureBox1.Location = new Point(110, 200);
             pictureBox1.Name = "pictureBox1";
-            pictureBox1.Size = new Size(480, 240);
-            pictureBox1.Location = new Point(0, 0);
+            pictureBox1.Size = new Size(200, 100);
             pictureBox1.SizeMode = PictureBoxSizeMode.Zoom;
-            pictureBox1.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
-            pictureBox1.TabIndex = 1;
+            pictureBox1.TabIndex = 0;
             pictureBox1.TabStop = false;
-            // 
-            // label1 - "Login" heading
-            // 
+
+            labelAppName.AutoSize = false;
+            labelAppName.BackColor = Color.Transparent;
+            labelAppName.Font = new Font("Segoe UI", 28F, FontStyle.Bold);
+            labelAppName.ForeColor = Color.White;
+            labelAppName.Location = new Point(20, 312);
+            labelAppName.Name = "labelAppName";
+            labelAppName.Size = new Size(380, 54);
+            labelAppName.TabIndex = 1;
+            labelAppName.Text = "PC Emporium";
+            labelAppName.TextAlign = ContentAlignment.MiddleCenter;
+
+            labelTagline.AutoSize = false;
+            labelTagline.BackColor = Color.Transparent;
+            labelTagline.Font = new Font("Segoe UI", 11F, FontStyle.Regular);
+            labelTagline.ForeColor = Theme.SidebarText;
+            labelTagline.Location = new Point(20, 370);
+            labelTagline.Name = "labelTagline";
+            labelTagline.Size = new Size(380, 54);
+            labelTagline.TabIndex = 2;
+            labelTagline.Text = "Billing & Inventory for your PC store";
+            labelTagline.TextAlign = ContentAlignment.TopCenter;
+
+            // ── Right side with centered card ──────────────────────────────
+            panelRight.BackColor = Theme.CardBg;
+            panelRight.Dock = DockStyle.Fill;
+            panelRight.Location = new Point(420, 0);
+            panelRight.Name = "panelRight";
+            panelRight.Size = new Size(580, 660);
+            panelRight.TabIndex = 0;
+            panelRight.Controls.Add(panelCenter);
+
+            panelCenter.BackColor = Theme.CardBg;
+            panelCenter.Location = new Point(80, 115);
+            panelCenter.Name = "panelCenter";
+            panelCenter.Size = new Size(420, 430);
+            panelCenter.TabIndex = 0;
+            panelCenter.Controls.Add(cardLogin);
+
+            cardLogin.CornerRadius = Theme.CardRadius;
+            cardLogin.Dock = DockStyle.Fill;
+            cardLogin.Location = new Point(0, 0);
+            cardLogin.Name = "cardLogin";
+            cardLogin.Padding = new Padding(28);
+            cardLogin.Size = new Size(420, 430);
+            cardLogin.TabIndex = 0;
+            cardLogin.Title = "";
+
+            // Card body controls
+            cardLogin.Body.BackColor = Theme.CardBg;
+
             label1.AutoSize = false;
-            label1.Font = new Font("Segoe UI", 26F, FontStyle.Bold);
-            label1.ForeColor = Color.White;
-            label1.Location = new Point(0, 250);
+            label1.BackColor = Theme.CardBg;
+            label1.Font = Theme.PageTitleFont;
+            label1.ForeColor = Theme.TextPrimary;
+            label1.Location = new Point(0, 0);
             label1.Name = "label1";
-            label1.Size = new Size(480, 50);
-            label1.TabIndex = 2;
-            label1.Text = "Login";
-            label1.TextAlign = ContentAlignment.MiddleCenter;
-            label1.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
-            // 
-            // label2 - "Username" field label
-            // 
-            label2.AutoSize = true;
-            label2.Font = new Font("Segoe UI", 11F, FontStyle.Regular);
-            label2.ForeColor = Color.FromArgb(200, 190, 240);
-            label2.Location = new Point(0, 312);
+            label1.Size = new Size(364, 42);
+            label1.TabIndex = 0;
+            label1.Text = "Sign in";
+            label1.TextAlign = ContentAlignment.MiddleLeft;
+            cardLogin.Body.Controls.Add(label1);
+
+            labelCaption.AutoSize = false;
+            labelCaption.BackColor = Theme.CardBg;
+            labelCaption.Font = Theme.SmallFont;
+            labelCaption.ForeColor = Theme.TextSecondary;
+            labelCaption.Location = new Point(0, 46);
+            labelCaption.Name = "labelCaption";
+            labelCaption.Size = new Size(364, 20);
+            labelCaption.TabIndex = 1;
+            labelCaption.Text = "Welcome back. Enter your details to continue.";
+            labelCaption.TextAlign = ContentAlignment.MiddleLeft;
+            cardLogin.Body.Controls.Add(labelCaption);
+
+            label2.AutoSize = false;
+            label2.BackColor = Theme.CardBg;
+            label2.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+            label2.ForeColor = Theme.TextPrimary;
+            label2.Location = new Point(0, 92);
             label2.Name = "label2";
-            label2.TabIndex = 4;
+            label2.Size = new Size(364, 18);
+            label2.TabIndex = 2;
             label2.Text = "Username";
-            label2.Anchor = AnchorStyles.Left | AnchorStyles.Top;
+            label2.TextAlign = ContentAlignment.MiddleLeft;
             label2.Click += label2_Click;
-            // 
-            // textBox12 - username input
-            // 
-            textBox12.BackColor = Color.FromArgb(50, 45, 100);
-            textBox12.ForeColor = Color.White;
-            textBox12.BorderStyle = BorderStyle.FixedSingle;
-            textBox12.Font = new Font("Segoe UI", 11F);
-            textBox12.Location = new Point(0, 338);
+            cardLogin.Body.Controls.Add(label2);
+
+            textBox12.BackColor = Color.White;
+            textBox12.BorderStyle = BorderStyle.None;
+            textBox12.Font = Theme.BodyFont;
+            textBox12.ForeColor = Theme.TextPrimary;
+            textBox12.Location = new Point(10, 8);
             textBox12.Name = "textBox12";
-            textBox12.Size = new Size(480, 28);
-            textBox12.Anchor = AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Top;
+            textBox12.PlaceholderText = "Enter your username";
+            textBox12.Size = new Size(344, 23);
             textBox12.TabIndex = 1;
-            // 
-            // label3 - "Password" field label
-            // 
-            label3.AutoSize = true;
-            label3.Font = new Font("Segoe UI", 11F, FontStyle.Regular);
-            label3.ForeColor = Color.FromArgb(200, 190, 240);
-            label3.Location = new Point(0, 378);
+            textBox12Host.BackColor = Theme.InputBg;
+            textBox12Host.BorderColor = Theme.InputBorder;
+            textBox12Host.CornerRadius = Theme.CardRadius;
+            textBox12Host.FocusColor = Theme.Accent;
+            textBox12Host.Location = new Point(0, 112);
+            textBox12Host.Name = "textBox12Host";
+            textBox12Host.ShowFocusRing = true;
+            textBox12Host.Size = new Size(364, 36);
+            textBox12Host.TabIndex = 0;
+            cardLogin.Body.Controls.Add(textBox12Host);
+
+            label3.AutoSize = false;
+            label3.BackColor = Theme.CardBg;
+            label3.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+            label3.ForeColor = Theme.TextPrimary;
+            label3.Location = new Point(0, 166);
             label3.Name = "label3";
+            label3.Size = new Size(364, 18);
             label3.TabIndex = 4;
             label3.Text = "Password";
-            label3.Anchor = AnchorStyles.Left | AnchorStyles.Top;
+            label3.TextAlign = ContentAlignment.MiddleLeft;
             label3.Click += label2_Click;
-            // 
-            // textBox2 - password input
-            // 
-            textBox2.BackColor = Color.FromArgb(50, 45, 100);
-            textBox2.ForeColor = Color.White;
-            textBox2.BorderStyle = BorderStyle.FixedSingle;
-            textBox2.Font = new Font("Segoe UI", 11F);
-            textBox2.Location = new Point(0, 404);
+            cardLogin.Body.Controls.Add(label3);
+
+            textBox2.BackColor = Color.White;
+            textBox2.BorderStyle = BorderStyle.None;
+            textBox2.Font = Theme.BodyFont;
+            textBox2.ForeColor = Theme.TextPrimary;
+            textBox2.Location = new Point(10, 8);
             textBox2.Name = "textBox2";
             textBox2.PasswordChar = '*';
-            textBox2.Size = new Size(434, 28);
-            textBox2.Anchor = AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Top;
+            textBox2.PlaceholderText = "Enter your password";
+            textBox2.Size = new Size(320, 23);
             textBox2.TabIndex = 2;
-            // 
-            // iconPictureBox1 - eye icon for password toggle
-            // 
-            iconPictureBox1.BackColor = Color.FromArgb(50, 45, 100);
-            iconPictureBox1.ForeColor = SystemColors.ControlLight;
+            textBox2Host.BackColor = Theme.InputBg;
+            textBox2Host.BorderColor = Theme.InputBorder;
+            textBox2Host.CornerRadius = Theme.CardRadius;
+            textBox2Host.FocusColor = Theme.Accent;
+            textBox2Host.Location = new Point(0, 186);
+            textBox2Host.Name = "textBox2Host";
+            textBox2Host.ShowFocusRing = true;
+            textBox2Host.Size = new Size(364, 36);
+            textBox2Host.TabIndex = 3;
+
+            iconPictureBox1.BackColor = Color.White;
+            iconPictureBox1.Cursor = Cursors.Hand;
+            iconPictureBox1.ForeColor = Theme.TextSecondary;
             iconPictureBox1.IconChar = FontAwesome.Sharp.IconChar.Eye;
-            iconPictureBox1.IconColor = SystemColors.ControlLight;
+            iconPictureBox1.IconColor = Theme.TextSecondary;
             iconPictureBox1.IconFont = FontAwesome.Sharp.IconFont.Auto;
-            iconPictureBox1.IconSize = 28;
-            iconPictureBox1.Location = new Point(440, 404);
+            iconPictureBox1.IconSize = 18;
+            iconPictureBox1.Location = new Point(326, 6);
             iconPictureBox1.Name = "iconPictureBox1";
-            iconPictureBox1.Size = new Size(40, 28);
+            iconPictureBox1.Size = new Size(28, 24);
             iconPictureBox1.SizeMode = PictureBoxSizeMode.CenterImage;
-            iconPictureBox1.Anchor = AnchorStyles.Right | AnchorStyles.Top;
             iconPictureBox1.TabIndex = 9;
             iconPictureBox1.TabStop = false;
             iconPictureBox1.Click += iconPictureBox1_Click;
-            // 
-            // label4 - "Register if you don't have account"
-            // 
-            label4.AutoSize = true;
-            label4.Font = new Font("Segoe UI", 11F);
-            label4.ForeColor = Color.FromArgb(172, 126, 241);
-            label4.Location = new Point(0, 448);
-            label4.Name = "label4";
-            label4.TabIndex = 5;
-            label4.Text = "Register if you dont have account";
-            label4.Anchor = AnchorStyles.Left | AnchorStyles.Top;
-            // 
-            // button1 - Register button
-            // 
-            button1.FlatStyle = FlatStyle.Flat;
-            button1.FlatAppearance.BorderColor = Color.FromArgb(172, 126, 241);
-            button1.FlatAppearance.BorderSize = 1;
-            button1.BackColor = Color.FromArgb(50, 45, 100);
-            button1.ForeColor = Color.White;
-            button1.Font = new Font("Segoe UI", 12F, FontStyle.Bold);
-            button1.Cursor = Cursors.Hand;
-            button1.Location = new Point(0, 490);
-            button1.Name = "button1";
-            button1.Size = new Size(230, 50);
-            button1.TabIndex = 4;
-            button1.Text = "Register";
-            button1.UseVisualStyleBackColor = false;
-            button1.Anchor = AnchorStyles.Top | AnchorStyles.Left;
-            button1.Click += button1_Click;
-            // 
-            // button2 - Login button
-            // 
-            button2.FlatStyle = FlatStyle.Flat;
-            button2.FlatAppearance.BorderColor = Color.FromArgb(172, 126, 241);
-            button2.FlatAppearance.BorderSize = 1;
-            button2.BackColor = Color.FromArgb(172, 126, 241);
-            button2.ForeColor = Color.White;
-            button2.Font = new Font("Segoe UI", 12F, FontStyle.Bold);
+            textBox2Host.RightAccessory = iconPictureBox1;
+            cardLogin.Body.Controls.Add(textBox2Host);
+
+            button2.BackColor = Theme.Accent;
             button2.Cursor = Cursors.Hand;
-            button2.Location = new Point(248, 490);
+            button2.FlatAppearance.BorderSize = 0;
+            button2.FlatStyle = FlatStyle.Flat;
+            button2.Font = Theme.ButtonFont;
+            button2.ForeColor = Color.White;
+            button2.Location = new Point(0, 250);
             button2.Name = "button2";
-            button2.Size = new Size(232, 50);
-            button2.TabIndex = 3;
-            button2.Text = "Login";
+            button2.Size = new Size(364, 40);
+            button2.TabIndex = 4;
+            button2.Text = "Sign in";
             button2.UseVisualStyleBackColor = false;
-            button2.Anchor = AnchorStyles.Top | AnchorStyles.Right;
             button2.Click += button2_Click;
-            // 
-            // Form1
-            // 
-            AutoScaleDimensions = new SizeF(7F, 15F);
-            AutoScaleMode = AutoScaleMode.Font;
-            BackColor = Color.FromArgb(31, 30, 68);
-            ClientSize = new Size(570, 732);
-            MinimumSize = new Size(520, 700);
-            StartPosition = FormStartPosition.CenterScreen;
-            Controls.Add(panelCenter);
-            Font = new Font("Segoe UI", 11F);
-            ForeColor = SystemColors.ControlLight;
-            Margin = new Padding(6);
+            cardLogin.Body.Controls.Add(button2);
+
+            label4.AutoSize = false;
+            label4.BackColor = Theme.CardBg;
+            label4.Font = Theme.SmallFont;
+            label4.ForeColor = Theme.TextSecondary;
+            label4.Location = new Point(0, 308);
+            label4.Name = "label4";
+            label4.Size = new Size(364, 20);
+            label4.TabIndex = 5;
+            label4.Text = "Don't have an account?";
+            label4.TextAlign = ContentAlignment.MiddleCenter;
+            cardLogin.Body.Controls.Add(label4);
+
+            button1.BackColor = Theme.CardBg;
+            button1.Cursor = Cursors.Hand;
+            button1.FlatAppearance.BorderSize = 0;
+            button1.FlatStyle = FlatStyle.Flat;
+            button1.Font = Theme.LinkFont;
+            button1.ForeColor = Theme.Accent;
+            button1.Location = new Point(0, 332);
+            button1.Name = "button1";
+            button1.Size = new Size(364, 32);
+            button1.TabIndex = 5;
+            button1.Text = "Create an account";
+            button1.UseVisualStyleBackColor = false;
+            button1.Click += button1_Click;
+            cardLogin.Body.Controls.Add(button1);
+
+            // ── Form1 ──────────────────────────────────────────────────────
+            AutoScaleDimensions = new SizeF(96F, 96F);
+            AutoScaleMode = AutoScaleMode.Dpi;
+            BackColor = Theme.CardBg;
+            ClientSize = new Size(1000, 660);
+            Font = Theme.BodyFont;
+            ForeColor = Theme.TextPrimary;
+            MinimumSize = new Size(900, 620);
             Name = "Form1";
+            StartPosition = FormStartPosition.CenterScreen;
             Text = "PC Emporium — Login";
+            Controls.Add(panelRight);
+            Controls.Add(panelLeft);
             Load += Form1_Load;
             KeyDown += Form1_KeyDown;
+
+            panelLeft.ResumeLayout(false);
             ((System.ComponentModel.ISupportInitialize)pictureBox1).EndInit();
-            ((System.ComponentModel.ISupportInitialize)iconPictureBox1).EndInit();
+            panelRight.ResumeLayout(false);
             panelCenter.ResumeLayout(false);
-            panelCenter.PerformLayout();
+            cardLogin.ResumeLayout(false);
+            cardLogin.Body.ResumeLayout(false);
+            cardLogin.Body.PerformLayout();
+            ((System.ComponentModel.ISupportInitialize)iconPictureBox1).EndInit();
             ResumeLayout(false);
         }
 
         #endregion
+
+        private GradientPanel panelLeft;
+        private Panel panelRight;
         private PictureBox pictureBox1;
+        private Label labelAppName;
+        private Label labelTagline;
+        private Panel panelCenter;
+        private CardPanel cardLogin;
         private Label label1;
-        private TextBox textBox12;
+        private Label labelCaption;
         private Label label2;
-        private TextBox textBox2;
+        private TextBox textBox12;
+        private InputHost textBox12Host;
         private Label label3;
+        private TextBox textBox2;
+        private InputHost textBox2Host;
         private Label label4;
         private Button button1;
         private Button button2;
         private FontAwesome.Sharp.IconPictureBox iconPictureBox1;
-        private Panel panelCenter;
     }
 }
