@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using WinFormsApp2.Data;
 using WinFormsApp2.Services;
 using WinFormsApp2.UI;
@@ -77,7 +78,7 @@ namespace WinFormsApp2
             {
                 comboBox1.Items.Clear();
                 using var ctx = DatabaseService.CreateContext();
-                var names = ctx.Products.Select(p => p.Name).OrderBy(n => n).ToList();
+                var names = ctx.Products.AsNoTracking().Select(p => p.Name).OrderBy(n => n).ToList();
                 foreach (var name in names)
                     comboBox1.Items.Add(name);
             }

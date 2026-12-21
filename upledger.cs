@@ -1,4 +1,5 @@
 using FontAwesome.Sharp;
+using Microsoft.EntityFrameworkCore;
 using WinFormsApp2.Data;
 using WinFormsApp2.Services;
 using WinFormsApp2.UI;
@@ -92,7 +93,7 @@ namespace WinFormsApp2
                 comboBox1.Items.Clear();
 
                 using var ctx = DatabaseService.CreateContext();
-                var names = ctx.Customers.Select(c => c.Cname).OrderBy(n => n).ToList();
+                var names = ctx.Customers.AsNoTracking().Select(c => c.Cname).OrderBy(n => n).ToList();
 
                 _hasCustomers = names.Count > 0;
                 foreach (var name in names)

@@ -102,7 +102,7 @@ namespace WinFormsApp2
 
                 using var ctx = DatabaseService.CreateContext();
 
-                var account = ctx.Accounts
+                var account = ctx.Accounts.AsNoTracking()
                     .FirstOrDefault(a => a.Username == textBox12.Text.Trim());
 
                 bool loginOk = account is not null

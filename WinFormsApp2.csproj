@@ -10,6 +10,8 @@
     <ApplicationDefaultFont>Segoe UI, 9pt</ApplicationDefaultFont>
     <ApplicationVisualStyles>true</ApplicationVisualStyles>
     <ApplicationUseCompatibleTextRendering>false</ApplicationUseCompatibleTextRendering>
+    <!-- Publish performance -->
+    <PublishReadyToRun>true</PublishReadyToRun>
     <ImplicitUsings>enable</ImplicitUsings>
     <!-- Suppress NU1701: iTextSharp and PdfiumViewer are .NET Framework libraries
          that run correctly on .NET 8 via the Windows Compatibility Pack shim.
