@@ -117,6 +117,7 @@ namespace WinFormsApp2
         {
             ActivateButton(sender, RGBColors.color1);
             userControl11.BringToFront();
+            userControl11.NotifyShown();
         }
 
         private void iconButton2_Click(object sender, EventArgs e)

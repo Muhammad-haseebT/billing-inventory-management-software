@@ -2,9 +2,9 @@
 
 Branch: `ui/redesign` (from `fix/phase1`)
 
-- [ ] Step 1: Theme foundation (`UI/Theme.cs`, `UI/Controls/*`)
-- [ ] Step 2: Shell (`Form3`)
-- [ ] Step 3: Login (`Form1`) and Register (`Form2`)
+- [x] Step 1: Theme foundation (`UI/Theme.cs`, `UI/Controls/*`)
+- [x] Step 2: Shell (`Form3`)
+- [x] Step 3: Login (`Form1`) and Register (`Form2`)
 - [ ] Step 4: Dashboard (`UserControl1` + `Services/DashboardService.cs`)
 - [ ] Step 5: Products (`UserControl2`), Add Product (`addproduct`), Stock (`stock`)
 - [ ] Step 6: Sell (`sell`)
