@@ -1,4 +1,5 @@
 using WinFormsApp2.Data;
+using WinFormsApp2.Services;
 using Xunit;
 
 namespace WinFormsApp2.Tests;
@@ -30,7 +31,7 @@ public class FreshSchemaTests
         TestDb.ResetToOldSchema();
         TestDb.InitializeApp();
 
-        var ex = Assert.Throws<InvalidOperationException>(() => SchemaCheck.EnsureSchemaVersion());
+        var ex = Assert.Throws<StartupException>(() => SchemaCheck.EnsureSchemaVersion());
         Assert.Contains(@"Run migrations\001_phase1.sql", ex.Message);
 
         TestDb.ResetToNewSchema();

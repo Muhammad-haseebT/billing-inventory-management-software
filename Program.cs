@@ -48,7 +48,7 @@ namespace WinFormsApp2
                     .Build();
 
                 string connectionString = config.GetConnectionString("DefaultConnection")
-                    ?? throw new InvalidOperationException(
+                    ?? throw new StartupException(
                         "Connection string 'DefaultConnection' not found. Set the environment variable " +
                         "ConnectionStrings__DefaultConnection or add appsettings.json.");
 
@@ -58,7 +58,7 @@ namespace WinFormsApp2
                 // Refuse to start on an old schema.
                 SchemaCheck.EnsureSchemaVersion();
             }
-            catch (InvalidOperationException ex)
+            catch (StartupException ex)
             {
                 // Expected startup messages (missing config, old schema, DB down) are safe to show.
                 if (ex.InnerException is not null)

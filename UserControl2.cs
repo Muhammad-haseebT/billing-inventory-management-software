@@ -28,6 +28,7 @@ namespace WinFormsApp2
             dataGridView1.RowsRemoved += (s, e) => UpdateProductEmptyState();
 
             ApplyDesign();
+            this.Disposed += (s, e) => DisposeLoadCancellation();
             UpdateProductEmptyState();
             _ = LoadProductsAsync(string.Empty, CancellationToken.None);
         }
@@ -72,9 +73,12 @@ namespace WinFormsApp2
         /// </summary>
         private void ScheduleLoad(string searchText)
         {
-            _loadCts?.Cancel();
+            // NEW-005: cancel and dispose the previous source; the old load catches its end.
+            CancellationTokenSource? previous = _loadCts;
             var cts = new CancellationTokenSource();
             _loadCts = cts;
+            previous?.Cancel();
+            previous?.Dispose();
             _ = DebouncedLoadAsync(searchText, cts.Token);
         }
 
@@ -89,6 +93,10 @@ namespace WinFormsApp2
             catch (OperationCanceledException)
             {
                 // Superseded by newer input or refresh.
+            }
+            catch (ObjectDisposedException)
+            {
+                // The previous token source was disposed after a newer load replaced it.
             }
         }
 
@@ -135,6 +143,10 @@ namespace WinFormsApp2
             {
                 // A newer load replaced this one.
             }
+            catch (ObjectDisposedException)
+            {
+                // The previous token source was disposed after a newer load replaced it.
+            }
             catch (Exception ex)
             {
                 if (!IsDisposed && version == _loadVersion)
@@ -155,6 +167,13 @@ namespace WinFormsApp2
             }
         }
 
+        private void DisposeLoadCancellation()
+        {
+            _loadCts?.Cancel();
+            _loadCts?.Dispose();
+            _loadCts = null;
+        }
+
         private void iconButton1_Click(object sender, EventArgs e) { }
 
         private void iconButton1_TextChanged(object sender, EventArgs e) { }
@@ -170,8 +189,6 @@ namespace WinFormsApp2
         private void dataGridView1_CellContentClick(object sender, DataGridViewCellEventArgs e) { }
 
         private void textBox2_TextChanged(object sender, EventArgs e) { }
-
-        private void iconButton2_Click(object sender, EventArgs e) { }
 
         private void label3_Click(object sender, EventArgs e) { }
 

@@ -52,11 +52,6 @@ namespace WinFormsApp2.Services
     {
         public const int LowStockThreshold = 5;
 
-        public static DashboardData Load()
-        {
-            return LoadAsync(CancellationToken.None).GetAwaiter().GetResult();
-        }
-
         /// <summary>Async read-only load used by the dashboard screen (ToListAsync).</summary>
         public static async Task<DashboardData> LoadAsync(CancellationToken cancellationToken = default)
         {

@@ -857,8 +857,6 @@ namespace WinFormsApp2
 
         // ── DataGridView Events ──────────────────────────────────────────────
 
-        private void dataGridView1_CellStateChanged(object sender, DataGridViewCellStateChangedEventArgs e) { }
-
         private void dataGridView1_CellValueChanged(object sender, DataGridViewCellEventArgs e) { }
 
         private void dataGridView1_CellContentClick(object sender, DataGridViewCellEventArgs e)

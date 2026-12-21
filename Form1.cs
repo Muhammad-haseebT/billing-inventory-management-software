@@ -73,8 +73,6 @@ namespace WinFormsApp2
 
         private void label2_Click(object sender, EventArgs e) { }
 
-        private void pictureBox2_Click(object sender, EventArgs e) { }
-
         private void button1_Click(object sender, EventArgs e)
         {
             // NEW-001: Form1 is the only login form. Form2 shows it again when it closes.

@@ -128,10 +128,6 @@ namespace WinFormsApp2
             }
         }
 
-        private void label1_Click(object sender, EventArgs e)
-        {
-        }
-
         private void iconButton4_Click(object sender, EventArgs e)
         {
             ActivateButton(sender, RGBColors.color4);
@@ -161,20 +157,6 @@ namespace WinFormsApp2
         {
             ActivateButton(sender, RGBColors.color6);
             addproduct1.BringToFront();
-        }
-
-        private void iconButton6_Click(object sender, EventArgs e)
-        {
-        }
-
-        private void iconButton7_Click(object sender, EventArgs e)
-        {
-            this.WindowState = FormWindowState.Minimized;
-        }
-
-        private void iconButton7_Click_1(object sender, EventArgs e)
-        {
-            this.WindowState = FormWindowState.Minimized;
         }
 
         private void Form3_FormClosing(object? sender, FormClosingEventArgs e)
@@ -260,14 +242,6 @@ namespace WinFormsApp2
         {
             ActivateButton(sender, RGBColors.color4);
             ledger1.BringToFront();
-        }
-
-        private void stock1_Load(object sender, EventArgs e)
-        {
-        }
-
-        private void iconButton6_Click_2(object sender, EventArgs e)
-        {
         }
 
         private void iconButton6_Click_3(object sender, EventArgs e)

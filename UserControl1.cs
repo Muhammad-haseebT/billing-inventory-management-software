@@ -25,6 +25,7 @@ namespace WinFormsApp2
             emptyStateRecent.Icon = FontAwesome.Sharp.IconChar.FileInvoice;
             emptyStateTop.Icon = FontAwesome.Sharp.IconChar.Tag;
             ApplyDesign();
+            this.Disposed += (s, e) => DisposeLoadCancellation();
         }
 
         private void ApplyDesign()
@@ -79,9 +80,12 @@ namespace WinFormsApp2
 
         private async Task LoadDashboardAsync()
         {
-            _loadCts?.Cancel();
+            // NEW-005: cancel and dispose the previous source; the old load catches its end.
+            CancellationTokenSource? previous = _loadCts;
             var cts = new CancellationTokenSource();
             _loadCts = cts;
+            previous?.Cancel();
+            previous?.Dispose();
             CancellationToken token = cts.Token;
             int version = ++_loadVersion;
 
@@ -137,6 +141,10 @@ namespace WinFormsApp2
             {
                 // A newer load replaced this one.
             }
+            catch (ObjectDisposedException)
+            {
+                // The previous token source was disposed after a newer load replaced it.
+            }
             catch
             {
                 if (!IsDisposed && version == _loadVersion)
@@ -153,6 +161,13 @@ namespace WinFormsApp2
                     UseWaitCursor = false;
                 }
             }
+        }
+
+        private void DisposeLoadCancellation()
+        {
+            _loadCts?.Cancel();
+            _loadCts?.Dispose();
+            _loadCts = null;
         }
 
         private void PopulateLowStock(IReadOnlyList<DashboardLowStockItem> items)

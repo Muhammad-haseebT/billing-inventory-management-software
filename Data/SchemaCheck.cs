@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using WinFormsApp2.Services;
 
 namespace WinFormsApp2.Data
 {
@@ -10,7 +11,7 @@ namespace WinFormsApp2.Data
         public const string MigrationHint = @"Run migrations\001_phase1.sql";
 
         /// <summary>
-        /// Throws <see cref="InvalidOperationException"/> with a clear, user-facing
+        /// Throws <see cref="StartupException"/> with a clear, user-facing
         /// message when the database cannot be reached or the schema is too old.
         /// </summary>
         public static void EnsureSchemaVersion()
@@ -28,13 +29,13 @@ namespace WinFormsApp2.Data
             }
             catch (Exception ex)
             {
-                throw new InvalidOperationException(
+                throw new StartupException(
                     "Cannot connect to the database. Please check your connection settings.", ex);
             }
 
             if (!hasSchemaVersion)
             {
-                throw new InvalidOperationException(
+                throw new StartupException(
                     $"The database schema is not up to date. {MigrationHint} against the database, then start the app again.");
             }
         }

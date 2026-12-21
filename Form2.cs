@@ -101,8 +101,6 @@ namespace WinFormsApp2
             AppExit.IfNoVisibleForm(this);
         }
 
-        private void pictureBox2_Click(object sender, EventArgs e) { }
-
         /// <summary>
         /// Register: validates input, hashes the password with BCrypt, then saves via EF.
         /// </summary>
