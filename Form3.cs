@@ -39,6 +39,8 @@ namespace WinFormsApp2
             leftBorderBtn.BringToFront();
 
             this.DoubleBuffered = true;
+            this.KeyPreview = true;
+            this.KeyDown += Form3_KeyDown;
             this.MaximizedBounds = Screen.FromHandle(this.Handle).WorkingArea;
 
             // BUG-020: confirm on the shell only. Logout closes without the prompt.
@@ -132,6 +134,7 @@ namespace WinFormsApp2
         {
             ActivateButton(sender, RGBColors.color4);
             sell1.BringToFront();
+            sell1.SelectNextControl(null, true, true, true, true);
         }
 
         private void iconButton1_Click(object sender, EventArgs e)
@@ -139,24 +142,28 @@ namespace WinFormsApp2
             ActivateButton(sender, RGBColors.color1);
             userControl11.BringToFront();
             userControl11.NotifyShown();
+            userControl11.SelectNextControl(null, true, true, true, true);
         }
 
         private void iconButton2_Click(object sender, EventArgs e)
         {
             ActivateButton(sender, RGBColors.color2);
             userControl21.BringToFront();
+            userControl21.SelectNextControl(null, true, true, true, true);
         }
 
         private void iconButton3_Click(object sender, EventArgs e)
         {
             ActivateButton(sender, RGBColors.color3);
             invoice1.BringToFront();
+            invoice1.SelectNextControl(null, true, true, true, true);
         }
 
         private void iconButton5_Click(object sender, EventArgs e)
         {
             ActivateButton(sender, RGBColors.color6);
             addproduct1.BringToFront();
+            addproduct1.SelectNextControl(null, true, true, true, true);
         }
 
         private void Form3_FormClosing(object? sender, FormClosingEventArgs e)
@@ -197,7 +204,7 @@ namespace WinFormsApp2
             AppExit.IfNoVisibleForm(this);
         }
 
-        private void Form3_KeyDown(object sender, KeyEventArgs e)
+        private void Form3_KeyDown(object? sender, KeyEventArgs e)
         {
             if (e.Control && !e.Alt && !e.Shift)
             {
@@ -242,24 +249,28 @@ namespace WinFormsApp2
         {
             ActivateButton(sender, RGBColors.color4);
             ledger1.BringToFront();
+            ledger1.SelectNextControl(null, true, true, true, true);
         }
 
         private void iconButton6_Click_3(object sender, EventArgs e)
         {
             ActivateButton(sender, RGBColors.color2);
             stock1.BringToFront();
+            stock1.SelectNextControl(null, true, true, true, true);
         }
 
         private void iconButton8_Click(object sender, EventArgs e)
         {
             ActivateButton(sender, RGBColors.color1);
             upledger1.BringToFront();
+            upledger1.SelectNextControl(null, true, true, true, true);
         }
 
         private void iconButton9_Click(object sender, EventArgs e)
         {
             ActivateButton(sender, RGBColors.color3);
             overall1.BringToFront();
+            overall1.SelectNextControl(null, true, true, true, true);
         }
 
         private void iconButton10_Click(object sender, EventArgs e)
