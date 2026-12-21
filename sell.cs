@@ -1087,18 +1087,17 @@ namespace WinFormsApp2
                 return;
             }
 
-            Form pdfViewerForm = new Form
+            try
             {
-                Text   = "PDF Preview",
-                Width  = 800,
-                Height = 600
-            };
-
-            var pdfViewer = new PdfViewer { Dock = DockStyle.Fill };
-            pdfViewer.Document = PdfDocument.Load(_filePath);
-            pdfViewerForm.Controls.Add(pdfViewer);
-            pdfViewerForm.ShowDialog();
-            pdfViewer.Document.Dispose();
+                using var viewerForm = new UI.PdfViewerForm(_filePath);
+                viewerForm.ShowDialog(this);
+            }
+            catch (Exception ex)
+            {
+                string errorId = AppLog.Error("PDF preview failed", ex);
+                MessageBox.Show($"Could not open the PDF preview.\n\nError ID: {errorId}",
+                    "Preview Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
         }
 
         private void label10_Click(object sender, EventArgs e) { }
