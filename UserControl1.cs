@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Data;
@@ -15,7 +15,14 @@ namespace WinFormsApp2
         public UserControl1()
         {
             InitializeComponent();
-            
+            this.Resize += (s, e) => CenterPanel();
+        }
+
+        private void CenterPanel()
+        {
+            panel1.Location = new Point(
+                (Width - panel1.Width) / 2,
+                (Height - panel1.Height) / 2);
         }
 
         private void UserControl1_Load(object sender, EventArgs e)
@@ -31,6 +38,12 @@ namespace WinFormsApp2
                     label1.Text = "Welcome!";
                 }
             }
+            CenterPanel();
+        }
+
+        private void label1_Click(object sender, EventArgs e)
+        {
+
         }
     }
 }

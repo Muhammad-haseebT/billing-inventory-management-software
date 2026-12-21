@@ -1,4 +1,4 @@
-﻿namespace WinFormsApp2
+namespace WinFormsApp2
 {
     partial class dashboard
     {
@@ -29,33 +29,46 @@
         private void InitializeComponent()
         {
             label1 = new Label();
+            panelCenter = new Panel();
+            panelCenter.SuspendLayout();
             SuspendLayout();
             // 
-            // label1
+            // label1 - dashboard title label
             // 
-            label1.AutoSize = true;
+            label1.AutoSize = false;
             label1.Font = new Font("Segoe UI", 36F, FontStyle.Bold, GraphicsUnit.Point, 0);
             label1.ForeColor = SystemColors.ControlLight;
-            label1.Location = new Point(463, 192);
             label1.Name = "label1";
-            label1.Size = new Size(0, 65);
+            label1.Dock = DockStyle.Fill;
             label1.TabIndex = 0;
+            label1.Text = "";
+            label1.TextAlign = ContentAlignment.MiddleCenter;
+            // 
+            // panelCenter - centered container that fills the control
+            // 
+            panelCenter.Anchor = AnchorStyles.None;
+            panelCenter.BackColor = Color.Transparent;
+            panelCenter.Size = new Size(700, 200);
+            panelCenter.Location = new Point(150, 200);
+            panelCenter.Name = "panelCenter";
+            panelCenter.TabIndex = 1;
+            panelCenter.Controls.Add(label1);
             // 
             // dashboard
             // 
             AutoScaleDimensions = new SizeF(7F, 15F);
             AutoScaleMode = AutoScaleMode.Font;
             BackColor = Color.FromArgb(31, 30, 68);
-            Controls.Add(label1);
+            Controls.Add(panelCenter);
             Name = "dashboard";
-            Size = new Size(1053, 673);
             Load += dashboard_Load;
+            panelCenter.ResumeLayout(false);
             ResumeLayout(false);
-            PerformLayout();
         }
 
         #endregion
 
         private Label label1;
+        private Panel panelCenter;
     }
 }

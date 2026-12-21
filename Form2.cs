@@ -1,19 +1,14 @@
-﻿using System;
-using System.Collections.Generic;
-using System.ComponentModel;
-using System.Data;
-using System.Data.SqlClient;
-using System.Drawing;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using System.Windows.Forms;
+using System.Text.RegularExpressions;
+using Microsoft.EntityFrameworkCore;
+using WinFormsApp2.Data;
+using WinFormsApp2.Models;
 
 namespace WinFormsApp2
 {
     public partial class Form2 : Form
     {
         bool isPasswordVisible = false;
+
         public Form2()
         {
             InitializeComponent();
@@ -21,10 +16,7 @@ namespace WinFormsApp2
             textBox1.Focus();
         }
 
-        private void pictureBox1_Click(object sender, EventArgs e)
-        {
-
-        }
+        private void pictureBox1_Click(object sender, EventArgs e) { }
 
         private void button1_Click(object sender, EventArgs e)
         {
@@ -32,57 +24,76 @@ namespace WinFormsApp2
             form1.Show();
             this.Hide();
         }
+
         private void Form2_FormClosing(object sender, FormClosingEventArgs e)
         {
-            var result = MessageBox.Show("Are you sure you want to exit the application?", "Exit Confirmation",
-                             MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+            var result = MessageBox.Show("Are you sure you want to exit the application?",
+                "Exit Confirmation", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
             if (result == DialogResult.No)
             {
-                e.Cancel = true; // Cancel the close operation
+                e.Cancel = true;
             }
             else
             {
-                Application.Exit(); // Terminate the application
+                Application.Exit();
             }
         }
 
-        private void pictureBox2_Click(object sender, EventArgs e)
-        {
+        private void pictureBox2_Click(object sender, EventArgs e) { }
 
-        }
-
+        /// <summary>
+        /// Register: validates input, hashes the password with BCrypt, then saves via EF.
+        /// </summary>
         private void button2_Click(object sender, EventArgs e)
         {
-
             try
             {
-                if (textBox1.Text == "" || textBox2.Text == "")
+                if (string.IsNullOrWhiteSpace(textBox1.Text) || string.IsNullOrWhiteSpace(textBox2.Text))
                 {
                     MessageBox.Show("Please fill all the fields");
                     return;
                 }
-                else
+                else if (!Regex.IsMatch(textBox1.Text, @"^[a-zA-Z]+$"))
                 {
-                    string c = "Password=123;Persist Security Info=True;User ID=sa;Initial Catalog=AP_Project;Data Source=DESKTOP-4SF52E2";
-                    SqlConnection con = new SqlConnection(c);
-                    con.Open();
-                    string q = "insert into accounts values('" + textBox1.Text + "','" + textBox2.Text + "')";
-                    SqlCommand cmd = new SqlCommand(q, con);
-                    cmd.ExecuteNonQuery();
-                    con.Close();
-                    this.Hide();
-                    MessageBox.Show("register successfully");
-                    Form1 form1 = new Form1();
-                    form1.Show();
-
-
+                    MessageBox.Show("Username must be in alphabets");
+                    return;
                 }
-            }
-            catch (Exception)
-            {
-                MessageBox.Show("Username already exists");
+                else if (!Regex.IsMatch(textBox2.Text.Trim(), @"^(?=[a-zA-Z])(?=.*\d)(?=.*[@#$%^&*]).{6,}$"))
+                {
+                    MessageBox.Show(
+                        "Password must start with an alphabet, include at least one number and one special character, and be at least 6 characters long.",
+                        "Invalid Password", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return;
+                }
 
-                throw;
+                using var ctx = DatabaseService.CreateContext();
+
+                // Check for duplicate username before attempting insert
+                if (ctx.Accounts.Any(a => a.Username == textBox1.Text.Trim()))
+                {
+                    MessageBox.Show("Username already exists");
+                    return;
+                }
+
+                // Hash the password before storing
+                string hashedPassword = BCrypt.Net.BCrypt.HashPassword(textBox2.Text);
+
+                ctx.Accounts.Add(new Account
+                {
+                    Username = textBox1.Text.Trim(),
+                    Password = hashedPassword
+                });
+                ctx.SaveChanges();
+
+                MessageBox.Show("Register successfully");
+                this.Hide();
+                Form1 form1 = new Form1();
+                form1.Show();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Registration error: {ex.Message}", "Error",
+                    MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
 
@@ -104,7 +115,23 @@ namespace WinFormsApp2
 
         private void Form2_Load(object sender, EventArgs e)
         {
-            textBox1.Focus  ();
+            textBox1.Focus();
+
+            // Verify DB connectivity on startup so the user gets a clear message
+            try
+            {
+                using var ctx = DatabaseService.CreateContext();
+                ctx.Database.OpenConnection();
+                ctx.Database.CloseConnection();
+            }
+            catch (Exception)
+            {
+                MessageBox.Show(
+                    "Cannot connect to database. Please check your connection settings.",
+                    "Database Error",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
+            }
         }
     }
 }

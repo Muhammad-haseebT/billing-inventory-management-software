@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
@@ -6,13 +6,42 @@
     <Nullable>enable</Nullable>
     <UseWindowsForms>true</UseWindowsForms>
     <ImplicitUsings>enable</ImplicitUsings>
+    <!-- Suppress NU1701: iTextSharp and PdfiumViewer are .NET Framework libraries
+         that run correctly on .NET 8 via the Windows Compatibility Pack shim.
+         Suppress CS8981: lowercase type names (sell, stock, etc.) are WinForms Designer-generated
+         and cannot be renamed without breaking the .Designer.cs files. -->
+    <NoWarn>$(NoWarn);NU1701;CS8981</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- UI/PDF packages -->
     <PackageReference Include="FontAwesome.Sharp" Version="6.6.0" />
-    <PackageReference Include="itext7" Version="9.0.0" />
+    <!-- iTextSharp 5.x is used for PDF generation (itext7 removed to avoid namespace conflicts) -->
     <PackageReference Include="iTextSharp" Version="5.5.13.4" />
-    <PackageReference Include="System.Data.SqlClient" Version="4.9.0" />
+    <!-- PdfiumViewer is used for PDF print preview -->
+    <PackageReference Include="PdfiumViewer" Version="2.13.0" />
+    <PackageReference Include="PdfiumViewer.Native.x86_64.v8-xfa" Version="2018.4.8.256" />
+
+    <!-- EF Core 8 -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="8.0.0" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="8.0.0" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="8.0.0">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers</IncludeAssets>
+    </PackageReference>
+
+    <!-- Password hashing -->
+    <PackageReference Include="BCrypt.Net-Next" Version="4.0.3" />
+
+    <!-- appsettings.json reader -->
+    <PackageReference Include="Microsoft.Extensions.Configuration.Json" Version="8.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Copy appsettings.json to output directory -->
+    <None Update="appsettings.json">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
   </ItemGroup>
 
   <ItemGroup>
