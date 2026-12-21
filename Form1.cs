@@ -77,10 +77,10 @@ namespace WinFormsApp2
 
         private void button1_Click(object sender, EventArgs e)
         {
+            // NEW-001: Form1 is the only login form. Form2 shows it again when it closes.
             Form2 form2 = new Form2();
             form2.Show();
             this.Hide();
-            form2.FormClosed += (s, args) => Application.Exit();
         }
 
         /// <summary>

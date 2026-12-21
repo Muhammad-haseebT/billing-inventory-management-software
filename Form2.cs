@@ -19,6 +19,7 @@ namespace WinFormsApp2
             textBox2.PasswordChar = '*';
             textBox1.Focus();
             this.KeyPreview = true;
+            this.FormClosed += Form2_FormClosed;
 
             Theme.StylePrimaryButton(button2);
             Theme.StyleLinkButton(button1);
@@ -71,9 +72,32 @@ namespace WinFormsApp2
 
         private void button1_Click(object sender, EventArgs e)
         {
-            Form1 form1 = new Form1();
-            form1.Show();
-            this.Hide();
+            // NEW-001: show the existing login form and close this window.
+            if (ShowExistingLogin() is null)
+            {
+                AppExit.Exit();
+                return;
+            }
+            this.Close();
+        }
+
+        /// <summary>
+        /// NEW-001: returns the single application login form (Form1.f), shown and active.
+        /// Never creates a second Form1.
+        /// </summary>
+        private static Form1? ShowExistingLogin()
+        {
+            Form1? login = Form1.f;
+            if (login is null || login.IsDisposed) return null;
+
+            login.Show();
+            login.Activate();
+            return login;
+        }
+
+        private void Form2_FormClosed(object? sender, FormClosedEventArgs e)
+        {
+            AppExit.IfNoVisibleForm(this);
         }
 
         private void pictureBox2_Click(object sender, EventArgs e) { }
@@ -119,10 +143,14 @@ namespace WinFormsApp2
                     return;
                 }
 
-                this.Hide();
-                Form1 form1 = new Form1();
-                form1.Show();
-                Toast.Show("Register successfully", form1);
+                Form1? login = ShowExistingLogin();
+                if (login is null)
+                {
+                    AppExit.Exit();
+                    return;
+                }
+                this.Close();
+                Toast.Show("Register successfully", login);
             }
             catch (Exception ex)
             {

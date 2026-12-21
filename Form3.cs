@@ -13,6 +13,12 @@ namespace WinFormsApp2
         private System.Windows.Forms.Timer? _clockTimer;
         private string _currentPage = "Dashboard";
         private bool _loggingOut;
+        // Test seam: the off-screen harness replaces this to answer the exit prompt without a modal dialog.
+        internal static Func<DialogResult> ConfirmExitPrompt = () => MessageBox.Show(
+            "Are you sure you want to exit?",
+            "Exit Confirmation",
+            MessageBoxButtons.YesNo,
+            MessageBoxIcon.Question);
         // currentChildForm removed — navigation uses BringToFront() instead
 
         public Form3()
@@ -166,11 +172,6 @@ namespace WinFormsApp2
             this.WindowState = FormWindowState.Minimized;
         }
 
-        private void iconButton6_Click_1(object sender, EventArgs e)
-        {
-            Application.Exit();
-        }
-
         private void iconButton7_Click_1(object sender, EventArgs e)
         {
             this.WindowState = FormWindowState.Minimized;
@@ -180,17 +181,9 @@ namespace WinFormsApp2
         {
             if (_loggingOut) return; // logout closes the shell without the exit prompt
 
-            DialogResult result = MessageBox.Show(
-                "Are you sure you want to exit?",
-                "Exit Confirmation",
-                MessageBoxButtons.YesNo,
-                MessageBoxIcon.Question);
-
-            if (result == DialogResult.Yes)
-            {
-                Application.Exit();
-            }
-            else
+            // NEW-001: allow the close only on Yes. Form3_FormClosed then exits
+            // through AppExit only when no other form (login) stays visible.
+            if (ConfirmExitPrompt() != DialogResult.Yes)
             {
                 e.Cancel = true;
             }
@@ -218,6 +211,8 @@ namespace WinFormsApp2
                 _clockTimer.Dispose();
                 _clockTimer = null;
             }
+
+            AppExit.IfNoVisibleForm(this);
         }
 
         private void Form3_KeyDown(object sender, KeyEventArgs e)
@@ -297,10 +292,15 @@ namespace WinFormsApp2
         {
             ActivateButton(sender, RGBColors.color5);
 
-            // BUG-011: show the existing hidden login form and close this shell.
-            // No second hidden main form is created.
+            // BUG-011 / NEW-001: show the single existing login form and close this shell.
+            // Never create a second Form1.
             _loggingOut = true;
-            Form1 login = Form1.f is null || Form1.f.IsDisposed ? new Form1() : Form1.f;
+            Form1? login = Form1.f;
+            if (login is null || login.IsDisposed)
+            {
+                AppExit.Exit();
+                return;
+            }
             login.Show();
             login.Activate();
             this.Close();
