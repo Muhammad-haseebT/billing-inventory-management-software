@@ -42,6 +42,15 @@ namespace WinFormsApp2
             this.DoubleBuffered = true;
             this.KeyPreview = true;
             this.KeyDown += Form3_KeyDown;
+
+#if DEBUG
+            if (Environment.GetEnvironmentVariable("PCE_UI_AUDIT") == "1")
+            {
+                var auditTimer = new System.Windows.Forms.Timer { Interval = 250 };
+                auditTimer.Tick += (_, _) => WinFormsApp2.UI.UiAudit.Poll(this);
+                auditTimer.Start();
+            }
+#endif
             this.MaximizedBounds = Screen.FromHandle(this.Handle).WorkingArea;
 
             // BUG-020: confirm on the shell only. Logout closes without the prompt.

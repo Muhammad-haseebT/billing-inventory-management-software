@@ -52,6 +52,14 @@
     <EmbeddedResource Remove="WinFormsApp2.Tests\**" />
     <None Remove="WinFormsApp2.Tests\**" />
     <Page Remove="WinFormsApp2.Tests\**" />
+    <Compile Remove="WinFormsApp2.UiTests\**" />
+    <EmbeddedResource Remove="WinFormsApp2.UiTests\**" />
+    <None Remove="WinFormsApp2.UiTests\**" />
+    <Page Remove="WinFormsApp2.UiTests\**" />
+    <Compile Remove="WinFormsApp2.Seed\**" />
+    <EmbeddedResource Remove="WinFormsApp2.Seed\**" />
+    <None Remove="WinFormsApp2.Seed\**" />
+    <Page Remove="WinFormsApp2.Seed\**" />
   </ItemGroup>
 
   <ItemGroup>

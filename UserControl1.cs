@@ -24,7 +24,11 @@ namespace WinFormsApp2
             Theme.StyleSecondaryButton(btnRefreshDashboard);
             emptyStateRecent.Icon = FontAwesome.Sharp.IconChar.FileInvoice;
             emptyStateTop.Icon = FontAwesome.Sharp.IconChar.Tag;
-            ApplyDesign();
+                        ApplyDesign();
+            label1.Height = 38;
+            labelSub.ForeColor = Theme.TextPrimary;
+            labelSub.Height = 24;
+            panel1.Margin = Padding.Empty;
             this.Disposed += (s, e) => DisposeLoadCancellation();
         }
 
@@ -190,7 +194,7 @@ namespace WinFormsApp2
                     Dock = DockStyle.Fill,
                     TextAlign = ContentAlignment.MiddleLeft,
                     Font = Theme.BodyFont,
-                    ForeColor = Theme.TextSecondary,
+                    ForeColor = Theme.TextPrimary,
                     BackColor = Theme.CardBg,
                     Text = "All products are well stocked."
                 };
@@ -227,7 +231,7 @@ namespace WinFormsApp2
                         TextAlign = ContentAlignment.MiddleCenter,
                         Font = Theme.SmallFont,
                         BackColor = outOfStock ? Theme.DangerSoft : Theme.WarningSoft,
-                        ForeColor = outOfStock ? Theme.Danger : Theme.Warning,
+                        ForeColor = outOfStock ? Color.FromArgb(0x99, 0x1B, 0x1B) : Color.FromArgb(0x92, 0x40, 0x02),
                         Text = item.Qty.ToString(),
                         Margin = new Padding(8, 4, 0, 4)
                     };

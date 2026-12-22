@@ -90,7 +90,8 @@ namespace WinFormsApp2
             ValidationUi.ClearOnEdit(_errors, textBox9Host, textBox9);
             ApplyDesign();
 
-            UpdateCartEmptyState();
+                        try { tableCustomer.RowStyles[2].Height = 60; } catch { }
+            UpdateCartEmptyState();
         }
 
         private void ApplyDesign()
