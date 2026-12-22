@@ -68,7 +68,7 @@ namespace WinFormsApp2
             settingsButton.Click += (_, _) =>
             {
                 using var form = new SettingsForm();
-                form.ShowDialog(this);
+                FormHost.ShowDialog(form, this);
                 labelBrand.Text = ConfigService.Load().StoreName;
             };
             panelTop.Controls.Add(settingsButton);
@@ -314,7 +314,7 @@ namespace WinFormsApp2
                 AppExit.Exit();
                 return;
             }
-            login.Show();
+            FormHost.Show(login);
             login.Activate();
             this.Close();
         }

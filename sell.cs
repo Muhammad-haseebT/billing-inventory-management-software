@@ -1094,7 +1094,7 @@ namespace WinFormsApp2
             try
             {
                 using var viewerForm = new UI.PdfViewerForm(_filePath);
-                viewerForm.ShowDialog(this);
+                FormHost.ShowDialog(viewerForm, this);
             }
             catch (Exception ex)
             {

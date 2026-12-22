@@ -93,7 +93,7 @@ namespace WinFormsApp2
             Form1? login = Form1.f;
             if (login is null || login.IsDisposed) return null;
 
-            login.Show();
+            FormHost.Show(login);
             login.Activate();
             return login;
         }

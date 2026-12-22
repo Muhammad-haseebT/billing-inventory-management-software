@@ -79,8 +79,8 @@ namespace WinFormsApp2
         {
             // NEW-001: Form1 is the only login form. Form2 shows it again when it closes.
             Form2 form2 = new Form2();
-            form2.Show();
-            this.Hide();
+            FormHost.Show(form2);
+            FormHost.Hide(this);
         }
 
         /// <summary>
@@ -115,8 +115,8 @@ namespace WinFormsApp2
                     tb = textBox12;
                     textBox2.Text = string.Empty;
                     Form3 form3 = new Form3();
-                    form3.Show();
-                    this.Hide();
+                    FormHost.Show(form3);
+                    FormHost.Hide(this);
                     Toast.Show("Login Successful", form3);
                 }
                 else

@@ -99,7 +99,7 @@ namespace WinFormsApp2.UI.Controls
             if (owner != null && !owner.IsDisposed && owner.IsHandleCreated)
                 toast.Show(owner);
             else
-                toast.Show();
+                FormHost.Show(toast);
         }
     }
 }
