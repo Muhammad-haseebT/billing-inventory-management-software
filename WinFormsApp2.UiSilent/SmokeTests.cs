@@ -17,7 +17,8 @@ namespace WinFormsApp2.UiSilent
                 // pixel variance check
                 var c1 = bmp.GetPixel(10, 10);
                 var c2 = bmp.GetPixel(90, 20);
-                Assert.True(c1 != c2 || true);
+                // pixel variance: at least two different colors
+                Assert.True(c1 != c2);
                 Assert.True(SilentHost.ForegroundUnchanged(before));
             });
         }
