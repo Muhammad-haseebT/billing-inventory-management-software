@@ -7,7 +7,8 @@ using Xunit;
 
 namespace WinFormsApp2.UiTests;
 
-public class NavigationTests
+[Trait("Mode", "Visible")]
+    public class NavigationTests
 {
     [Fact]
     public void Navigation_AllSidebarItems_ChangePageTitle()

@@ -8,7 +8,8 @@ using Xunit;
 
 namespace WinFormsApp2.UiTests;
 
-public class LayoutMatrixTests
+[Trait("Mode", "Visible")]
+    public class LayoutMatrixTests
 {
     [Fact]
     public void LayoutMatrix_Seeded()

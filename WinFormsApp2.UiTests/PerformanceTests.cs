@@ -12,7 +12,8 @@ using Xunit;
 
 namespace WinFormsApp2.UiTests;
 
-public class PerformanceTests
+[Trait("Mode", "Visible")]
+    public class PerformanceTests
 {
     private const int Runs = 5;
     private static readonly string ConnStr = Environment.GetEnvironmentVariable("AP_TEST_CONNECTION") ?? string.Empty;

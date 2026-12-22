@@ -7,7 +7,8 @@ using Xunit;
 
 namespace WinFormsApp2.UiTests;
 
-public class LifecycleTests
+[Trait("Mode", "Visible")]
+    public class LifecycleTests
 {
     [Fact]
     public void Lifecycle_LogoutThenLogin_Again()

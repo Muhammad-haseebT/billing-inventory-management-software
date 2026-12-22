@@ -8,7 +8,8 @@ using Xunit;
 
 namespace WinFormsApp2.UiTests;
 
-public class LoginTests
+[Trait("Mode", "Visible")]
+    public class LoginTests
 {
     [Fact]
     public void Login_EmptyFields_ShowsInlineErrors()

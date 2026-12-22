@@ -7,7 +7,8 @@ using Xunit;
 
 namespace WinFormsApp2.UiTests;
 
-public class AddProductTests
+[Trait("Mode", "Visible")]
+    public class AddProductTests
 {
     [Fact]
     public void AddProduct_ValidValues_ShowsInProducts()

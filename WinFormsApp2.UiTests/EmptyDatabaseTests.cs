@@ -8,7 +8,8 @@ using Xunit;
 
 namespace WinFormsApp2.UiTests;
 
-public class EmptyDatabaseTests
+[Trait("Mode", "Visible")]
+    public class EmptyDatabaseTests
 {
     [Fact]
     public void EmptyDatabase_AllScreens_NoModal_AndAudit()

@@ -9,7 +9,8 @@ using Xunit;
 
 namespace WinFormsApp2.UiTests;
 
-public class SellTests
+[Trait("Mode", "Visible")]
+    public class SellTests
 {
     [Fact]
     public void Sell_AddToCartTwice_MergesQuantities()

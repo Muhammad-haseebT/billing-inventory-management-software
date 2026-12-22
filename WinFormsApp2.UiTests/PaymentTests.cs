@@ -8,7 +8,8 @@ using Xunit;
 
 namespace WinFormsApp2.UiTests;
 
-public class PaymentTests
+[Trait("Mode", "Visible")]
+    public class PaymentTests
 {
     [Fact]
     public void Payment_PartPayment_UpdatesOutstanding()

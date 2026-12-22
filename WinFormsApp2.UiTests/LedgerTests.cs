@@ -7,7 +7,8 @@ using Xunit;
 
 namespace WinFormsApp2.UiTests;
 
-public class LedgerTests
+[Trait("Mode", "Visible")]
+    public class LedgerTests
 {
     [Fact]
     public void Ledger_TotalsDisplayed()
