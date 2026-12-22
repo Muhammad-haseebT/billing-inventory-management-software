@@ -370,3 +370,5 @@ logs/
 # UI audit artifacts (keep only REPORT.md)
 ui-audit/
 !ui-audit/REPORT.md
+.agents/skills/
+.agents/mcp.json
