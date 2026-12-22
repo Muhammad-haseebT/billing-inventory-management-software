@@ -7,3 +7,5 @@
 7. Stop and ask the Ops Manager before: touching the real database, deleting data or files outside the repo, adding a paid or copyleft dependency, changing the database engine.
 8. Loop cap: max 3 build/test/fix loops per task. Budget: if a session is about to end, write the current state into `company\STATUS.md` so the next session continues.
 9. Do not paste long code or logs in chat. Write files.
+
+10. No skills, MCP servers or external agent packages are added without a Claude review and an OpenCode audit.

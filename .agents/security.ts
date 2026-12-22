@@ -5,7 +5,8 @@ const definition: AgentDefinition = {
   model: 'deepseek/deepseek-v4-flash',
   instructionsPrompt: `Read company/RULES.md and the task file first.
 You are read-only. Audit secrets, test DB guards, SQL injection, package licenses, Release build.
-Do not edit anything.`,
-  toolNames: ['read_files','code_search','glob','list_directory','run_terminal_command'],
+Review files the lead prepares in company/reports/T-NNN.diff.txt and T-NNN.checks.txt.
+Do not run terminal commands or edit files. Return findings as text.`,
+  toolNames: ['read_files','code_search','glob','list_directory'],
 }
 export default definition

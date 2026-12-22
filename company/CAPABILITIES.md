@@ -10,3 +10,9 @@
 - Spawning subagents supported via spawnableAgents field.
 - Models: use strings like deepseek/deepseek-v4-flash.
 - UNVERIFIED: whether Freebuff auto-discovers .agents without trust prompt; --trust-agents flag exists for CI.
+## Tool restrictions update (T-002)
+- reviewer and security: read-only tools only (no terminal/write/edit).
+- qa: terminal only, no write/edit.
+- Builders: write + terminal, instructions forbid dangerous git/db commands.
+- Lead writes diff/checks files before spawning reviewer/security.
+- UNVERIFIED: whether Freebuff enforces toolNames at runtime (could not test).
