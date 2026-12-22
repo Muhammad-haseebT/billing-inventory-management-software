@@ -238,15 +238,15 @@ namespace WinFormsApp2
             {
                 switch (e.KeyCode)
                 {
-                    case Keys.D1: case Keys.NumPad1: iconButton1.PerformClick(); e.Handled = true; break;
-                    case Keys.D2: case Keys.NumPad2: iconButton4.PerformClick(); e.Handled = true; break;
-                    case Keys.D3: case Keys.NumPad3: iconButton3.PerformClick(); e.Handled = true; break;
-                    case Keys.D4: case Keys.NumPad4: iconButton2.PerformClick(); e.Handled = true; break;
-                    case Keys.D5: case Keys.NumPad5: iconButton5.PerformClick(); e.Handled = true; break;
-                    case Keys.D6: case Keys.NumPad6: iconButton6.PerformClick(); e.Handled = true; break;
-                    case Keys.D7: case Keys.NumPad7: iconButton7.PerformClick(); e.Handled = true; break;
-                    case Keys.D8: case Keys.NumPad8: iconButton9.PerformClick(); e.Handled = true; break;
-                    case Keys.D9: case Keys.NumPad9: iconButton8.PerformClick(); e.Handled = true; break;
+                    case Keys.D1: case Keys.NumPad1: iconButton1_Click(iconButton1, EventArgs.Empty); e.Handled = true; break;
+                    case Keys.D2: case Keys.NumPad2: iconButton4_Click(iconButton4, EventArgs.Empty); e.Handled = true; break;
+                    case Keys.D3: case Keys.NumPad3: iconButton3_Click(iconButton3, EventArgs.Empty); e.Handled = true; break;
+                    case Keys.D4: case Keys.NumPad4: iconButton2_Click(iconButton2, EventArgs.Empty); e.Handled = true; break;
+                    case Keys.D5: case Keys.NumPad5: iconButton5_Click(iconButton5, EventArgs.Empty); e.Handled = true; break;
+                    case Keys.D6: case Keys.NumPad6: iconButton6_Click_3(iconButton6, EventArgs.Empty); e.Handled = true; break;
+                    case Keys.D7: case Keys.NumPad7: iconButton7_Click_2(iconButton7, EventArgs.Empty); e.Handled = true; break;
+                    case Keys.D8: case Keys.NumPad8: iconButton9_Click(iconButton9, EventArgs.Empty); e.Handled = true; break;
+                    case Keys.D9: case Keys.NumPad9: iconButton8_Click(iconButton8, EventArgs.Empty); e.Handled = true; break;
                 }
             }
             else if (e.KeyCode == Keys.F9)
