@@ -7,6 +7,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "WinFormsApp2", "WinFormsApp
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "WinFormsApp2.Tests", "WinFormsApp2.Tests\WinFormsApp2.Tests.csproj", "{3FAFDB93-81FD-4F59-A181-7494C8E3E409}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "WinFormsApp2.UiSilent", "WinFormsApp2.UiSilent\WinFormsApp2.UiSilent.csproj", "{1FB3B550-A1DB-4E32-AC8B-B6C647580672}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -21,6 +23,10 @@ Global
 		{3FAFDB93-81FD-4F59-A181-7494C8E3E409}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{3FAFDB93-81FD-4F59-A181-7494C8E3E409}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{3FAFDB93-81FD-4F59-A181-7494C8E3E409}.Release|Any CPU.Build.0 = Release|Any CPU
+		{1FB3B550-A1DB-4E32-AC8B-B6C647580672}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{1FB3B550-A1DB-4E32-AC8B-B6C647580672}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{1FB3B550-A1DB-4E32-AC8B-B6C647580672}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{1FB3B550-A1DB-4E32-AC8B-B6C647580672}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

@@ -60,6 +60,10 @@
     <EmbeddedResource Remove="WinFormsApp2.Seed\**" />
     <None Remove="WinFormsApp2.Seed\**" />
     <Page Remove="WinFormsApp2.Seed\**" />
+    <Compile Remove="WinFormsApp2.UiSilent\**" />
+    <EmbeddedResource Remove="WinFormsApp2.UiSilent\**" />
+    <None Remove="WinFormsApp2.UiSilent\**" />
+    <Page Remove="WinFormsApp2.UiSilent\**" />
   </ItemGroup>
 
   <ItemGroup>
