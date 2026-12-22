@@ -24,8 +24,12 @@ namespace WinFormsApp2.UI
                 string cmdPath = Path.Combine(auditDir, "cmd.txt");
                 if (!File.Exists(cmdPath)) return;
 
-                string cmd = File.ReadAllText(cmdPath).Trim();
-                File.Delete(cmdPath);
+                string cmd = string.Empty;
+                for (int attempt = 0; attempt < 5; attempt++)
+                {
+                    try { cmd = File.ReadAllText(cmdPath).Trim(); File.Delete(cmdPath); break; }
+                    catch (IOException) { System.Threading.Thread.Sleep(50); }
+                }
                 if (string.IsNullOrWhiteSpace(cmd)) return;
 
                 string[] parts = cmd.Split(' ', StringSplitOptions.RemoveEmptyEntries);
@@ -37,9 +41,10 @@ namespace WinFormsApp2.UI
                 if (size.Length != 2) return;
                 if (!int.TryParse(size[0], out int w) || !int.TryParse(size[1], out int h)) return;
 
-                Run(shell, screen, w, h);
+                try { Run(shell, screen, w, h); }
+                catch (Exception ex) { try { File.WriteAllText(Path.Combine(Path.GetTempPath(), "audit_error.txt"), ex.ToString()); } catch { } throw; }
             }
-            catch (Exception ex) { try { File.WriteAllText(Path.Combine(ProjectRoot(), "ui-audit", "audit_error.txt"), ex.ToString()); } catch { } }
+            catch (Exception ex) { try { File.WriteAllText(Path.Combine(Path.GetTempPath(), "audit_error.txt"), ex.ToString()); } catch { } }
         }
 
         private static void Run(Form3 shell, string screen, int w, int h)
@@ -48,11 +53,8 @@ namespace WinFormsApp2.UI
             string auditDir = Path.Combine(root, "ui-audit");
             Directory.CreateDirectory(Path.Combine(auditDir, "maps"));
 
-            shell.Invoke(new Action(() =>
-            {
-                shell.ClientSize = new Size(w, h);
-                ActivateScreen(shell, screen);
-            }));
+            shell.Invoke(new Action(() => { shell.ClientSize = new Size(w, h); }));
+            shell.Invoke(new Action(() => { ActivateScreen(shell, screen); }));
 
             // Wait for async loads / layout.
             System.Threading.Thread.Sleep(900);
@@ -93,6 +95,12 @@ namespace WinFormsApp2.UI
 
         private static void ActivateScreen(Form3 shell, string screen)
         {
+            if (screen.Equals("stock", StringComparison.OrdinalIgnoreCase))
+            {
+                var sc = shell.Controls.Find("stock1", true).FirstOrDefault();
+                sc?.BringToFront();
+                return;
+            }
             Button? btn = screen.ToLowerInvariant() switch
             {
                 "dashboard" => shell.Controls.Find("iconButton1", true).FirstOrDefault() as Button,
@@ -275,6 +283,7 @@ namespace WinFormsApp2.UI
             {
                 foreach (DataGridViewColumn col in grid.Columns)
                 {
+                    if (col.DefaultCellStyle.WrapMode == DataGridViewTriState.True) continue;
                     int maxWidth = col.Width;
                     int sample = 0;
                     foreach (DataGridViewRow row in grid.Rows)

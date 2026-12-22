@@ -28,6 +28,7 @@ namespace WinFormsApp2
             dataGridView1.RowsRemoved += (s, e) => UpdateProductEmptyState();
 
             ApplyDesign();
+            this.Load += (s, e) => this.BeginInvoke(new Action(() => WinFormsApp2.UI.TabOrder.Apply(this)));
             this.Disposed += (s, e) => DisposeLoadCancellation();
             UpdateProductEmptyState();
             _ = LoadProductsAsync(string.Empty, CancellationToken.None);

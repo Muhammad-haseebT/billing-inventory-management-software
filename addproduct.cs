@@ -23,6 +23,7 @@ namespace WinFormsApp2
             ValidationUi.ClearOnEdit(_errors, textBox3Host, textBox3);
             ValidationUi.ClearOnEdit(_errors, textBox4Host, textBox4);
             ApplyDesign();
+            this.Load += (s, e) => this.BeginInvoke(new Action(() => WinFormsApp2.UI.TabOrder.Apply(this)));
 
             ToolTip toolTip = new ToolTip();
             toolTip.SetToolTip(iconButton1, "Add New Product");

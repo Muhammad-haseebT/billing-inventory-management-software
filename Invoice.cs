@@ -19,6 +19,14 @@ namespace WinFormsApp2
             Theme.ApplyPage(this);
             Theme.StyleGrid(dataGridView1);
             Theme.AlignRight(dataGridView1, "Column4", "Column9", "Column7", "Column8", "Column10");
+            var invoiceCustomerCol = dataGridView1.Columns["Column2"];
+            if (invoiceCustomerCol != null)
+            {
+                invoiceCustomerCol.MinimumWidth = 200;
+                invoiceCustomerCol.FillWeight = 200;
+                invoiceCustomerCol.DefaultCellStyle.WrapMode = DataGridViewTriState.True;
+                invoiceCustomerCol.ToolTipText = "Customer";
+            }
             Theme.StyleGridLinkButton(Column5, Theme.Accent);
             Theme.StyleSecondaryButton(iconButton1);
 
@@ -30,6 +38,7 @@ namespace WinFormsApp2
             dataGridView1.RowsRemoved += (s, e) => UpdateInvoiceEmptyState();
 
             ApplyDesign();
+            this.Load += (s, e) => this.BeginInvoke(new Action(() => WinFormsApp2.UI.TabOrder.Apply(this)));
             this.Disposed += (s, e) => DisposeLoadCancellation();
             UpdateInvoiceEmptyState();
             _ = LoadInvoicesAsync(string.Empty, CancellationToken.None);

@@ -20,6 +20,19 @@ namespace WinFormsApp2
             Theme.StyleGrid(gridRecentInvoices);
             Theme.StyleGrid(gridTopProducts);
             Theme.AlignRight(gridRecentInvoices, "ColumnRecentSale", "ColumnRecentCredit", "ColumnRecentId");
+            foreach (var (name, min, weight) in new[] { ("ColumnRecentDate", 90, 120), ("ColumnRecentSale", 70, 100), ("ColumnRecentCredit", 70, 100) })
+            {
+                var c = gridRecentInvoices.Columns[name];
+                if (c != null) { c.MinimumWidth = min; c.FillWeight = weight; }
+            }
+            var recentCustomerCol = gridRecentInvoices.Columns["ColumnRecentCustomer"];
+            if (recentCustomerCol != null)
+            {
+                recentCustomerCol.MinimumWidth = 200;
+                recentCustomerCol.FillWeight = 220;
+                recentCustomerCol.DefaultCellStyle.WrapMode = DataGridViewTriState.True;
+                recentCustomerCol.ToolTipText = "Customer";
+            }
             Theme.AlignRight(gridTopProducts, "ColumnTopQty", "ColumnTopRevenue");
             Theme.StyleSecondaryButton(btnRefreshDashboard);
             emptyStateRecent.Icon = FontAwesome.Sharp.IconChar.FileInvoice;
@@ -29,6 +42,7 @@ namespace WinFormsApp2
             labelSub.ForeColor = Theme.TextPrimary;
             labelSub.Height = 24;
             panel1.Margin = Padding.Empty;
+            this.Load += (s, e) => this.BeginInvoke(new Action(() => WinFormsApp2.UI.TabOrder.Apply(this)));
             this.Disposed += (s, e) => DisposeLoadCancellation();
         }
 

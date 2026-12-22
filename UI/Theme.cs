@@ -231,8 +231,11 @@ namespace WinFormsApp2.UI
 
             if (input is TextBoxBase tb)
             {
+                tb.AutoSize = false;
                 tb.BorderStyle = BorderStyle.None;
                 tb.BackColor = InputBg;
+                if (tb.Height < 24) tb.Height = 24;
+                tb.MinimumSize = new Size(tb.MinimumSize.Width, 24);
             }
             else if (input is ComboBox cb)
             {

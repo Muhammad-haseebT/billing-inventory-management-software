@@ -19,6 +19,14 @@ namespace WinFormsApp2
             Theme.ApplyPage(this);
             Theme.StyleGrid(dataGridView1);
             Theme.AlignRight(dataGridView1, "Column3", "Column4", "Column5", "Column6");
+            var ledgerCustomerCol = dataGridView1.Columns["Column2"];
+            if (ledgerCustomerCol != null)
+            {
+                ledgerCustomerCol.MinimumWidth = 200;
+                ledgerCustomerCol.FillWeight = 200;
+                ledgerCustomerCol.DefaultCellStyle.WrapMode = DataGridViewTriState.True;
+                ledgerCustomerCol.ToolTipText = "Customer";
+            }
             Theme.StyleSecondaryButton(iconButton1);
 
             dataGridView1.CellFormatting += DataGridView1_CellFormatting;
@@ -26,6 +34,7 @@ namespace WinFormsApp2
             dataGridView1.RowsRemoved += (s, e) => UpdateLedgerEmptyState();
 
             ApplyDesign();
+            this.Load += (s, e) => this.BeginInvoke(new Action(() => WinFormsApp2.UI.TabOrder.Apply(this)));
             this.Disposed += (s, e) => DisposeLoadCancellation();
             UpdateLedgerEmptyState();
             _ = LoadInvoicesAsync(string.Empty, CancellationToken.None);
@@ -34,6 +43,8 @@ namespace WinFormsApp2
         private void ApplyDesign()
         {
             textBox1.AccessibleName = "Search ledger by customer name";
+            textBox2.AccessibleName = "Ledger credit total";
+            textBox3.AccessibleName = "Ledger received total";
             iconButton1.AccessibleName = "Clear search";
             dataGridView1.AccessibleName = "Ledger";
         }

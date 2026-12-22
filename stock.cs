@@ -23,6 +23,16 @@ namespace WinFormsApp2
             ValidationUi.ClearOnEdit(_errors, textBox3Host, textBox3);
             ValidationUi.ClearOnEdit(_errors, textBox1Host, textBox1);
             ApplyDesign();
+            foreach (var tb in new[] { textBox1, textBox2, textBox3 })
+            {
+                tb.AutoSize = false;
+                tb.MinimumSize = new Size(0, 24);
+                tb.Height = 24;
+            }
+            textBox1Host.PerformLayout();
+            textBox2Host.PerformLayout();
+            textBox3Host.PerformLayout();
+            this.Load += (s, e) => this.BeginInvoke(new Action(() => WinFormsApp2.UI.TabOrder.Apply(this)));
 
             ToolTip toolTip = new ToolTip();
             toolTip.SetToolTip(iconButton1, "Update Stock Details");

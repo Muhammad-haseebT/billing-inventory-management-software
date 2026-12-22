@@ -26,6 +26,7 @@ namespace WinFormsApp2
             ValidationUi.ClearOnSelect(_errors, comboBox1Host, comboBox1);
             ValidationUi.ClearOnEdit(_errors, textBox2Host, textBox2);
             ApplyDesign();
+            this.Load += (s, e) => this.BeginInvoke(new Action(() => WinFormsApp2.UI.TabOrder.Apply(this)));
 
             _emptyState = new EmptyState
             {
