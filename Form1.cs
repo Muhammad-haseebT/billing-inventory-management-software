@@ -121,13 +121,13 @@ namespace WinFormsApp2
                 }
                 else
                 {
-                    MessageBox.Show("Invalid Username or Password");
+                    Dialogs.Show("Invalid Username or Password");
                 }
             }
             catch (Exception ex)
             {
                 string errorId = AppLog.Error("Login failed", ex);
-                MessageBox.Show($"Could not sign in.\n\nError ID: {errorId}", "Error",
+                Dialogs.Show($"Could not sign in.\n\nError ID: {errorId}", "Error",
                     MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
@@ -144,7 +144,7 @@ namespace WinFormsApp2
             catch (Exception ex)
             {
                 string errorId = AppLog.Error("Login screen database check failed", ex);
-                MessageBox.Show(
+                Dialogs.Show(
                     $"Cannot connect to database. Please check your connection settings.\n\nError ID: {errorId}",
                     "Database Error",
                     MessageBoxButtons.OK,

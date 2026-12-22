@@ -213,7 +213,7 @@ namespace WinFormsApp2
             catch (Exception ex)
             {
                 string errorId = AppLog.Error("Loading products for sale failed", ex);
-                MessageBox.Show($"Could not load products.\n\nError ID: {errorId}", "Error",
+                Dialogs.Show($"Could not load products.\n\nError ID: {errorId}", "Error",
                     MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
@@ -347,21 +347,21 @@ namespace WinFormsApp2
                     string productName = row.Cells[0].Value.ToString()!.Trim();
                     if (string.IsNullOrEmpty(productName))
                     {
-                        MessageBox.Show("Product name is missing in the cart.", "Validation Error",
+                        Dialogs.Show("Product name is missing in the cart.", "Validation Error",
                             MessageBoxButtons.OK, MessageBoxIcon.Warning);
                         return false;
                     }
 
                     if (!int.TryParse(Convert.ToString(row.Cells[1].Value), out int qty) || qty <= 0)
                     {
-                        MessageBox.Show($"Quantity for '{productName}' must be a whole number greater than zero.",
+                        Dialogs.Show($"Quantity for '{productName}' must be a whole number greater than zero.",
                             "Validation Error", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                         return false;
                     }
 
                     if (!decimal.TryParse(Convert.ToString(row.Cells[2].Value), out decimal price) || price <= 0)
                     {
-                        MessageBox.Show($"Retail price for '{productName}' must be a number greater than zero.",
+                        Dialogs.Show($"Retail price for '{productName}' must be a number greater than zero.",
                             "Validation Error", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                         return false;
                     }
@@ -369,7 +369,7 @@ namespace WinFormsApp2
                     if (!decimal.TryParse(Convert.ToString(row.Cells[3].Value), out decimal discount)
                         || discount < 0 || discount > 100)
                     {
-                        MessageBox.Show($"Discount for '{productName}' must be a number between 0 and 100.",
+                        Dialogs.Show($"Discount for '{productName}' must be a number between 0 and 100.",
                             "Validation Error", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                         return false;
                     }
@@ -389,7 +389,7 @@ namespace WinFormsApp2
             catch (Exception ex)
             {
                 string errorId = AppLog.Error("Reading cart failed", ex);
-                MessageBox.Show($"Could not read the cart.\n\nError ID: {errorId}", "Error",
+                Dialogs.Show($"Could not read the cart.\n\nError ID: {errorId}", "Error",
                     MessageBoxButtons.OK, MessageBoxIcon.Error);
                 lines.Clear();
                 return false;
@@ -397,7 +397,7 @@ namespace WinFormsApp2
 
             if (lines.Count == 0)
             {
-                MessageBox.Show("Please add products to sell.", "Validation Error",
+                Dialogs.Show("Please add products to sell.", "Validation Error",
                     MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return false;
             }
@@ -503,7 +503,7 @@ namespace WinFormsApp2
 
             if (existsToday)
             {
-                return MessageBox.Show(
+                return Dialogs.Show(
                     "This customer already has an invoice today. Do you want to create another one?",
                     "Duplicate Invoice Warning", MessageBoxButtons.OKCancel, MessageBoxIcon.Warning)
                     == DialogResult.OK;
@@ -552,12 +552,12 @@ namespace WinFormsApp2
 
                 if (!pdfOk)
                 {
-                    MessageBox.Show($"Sale saved, PDF failed.{ErrorIdSuffix}", "Sale Saved",
+                    Dialogs.Show($"Sale saved, PDF failed.{ErrorIdSuffix}", "Sale Saved",
                         MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 }
                 else
                 {
-                    var printChoice = MessageBox.Show(
+                    var printChoice = Dialogs.Show(
                         "Sale recorded successfully!\n\nDo you want to print the invoice?",
                         "Print Invoice?",
                         MessageBoxButtons.YesNo,
@@ -571,13 +571,13 @@ namespace WinFormsApp2
             }
             catch (ValidationException ex)
             {
-                MessageBox.Show(ex.Message, "Validation Error",
+                Dialogs.Show(ex.Message, "Validation Error",
                     MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
             catch (Exception ex)
             {
                 _lastPdfError = AppLog.Error("Sale save failed", ex);
-                MessageBox.Show($"Sale could not be saved. Nothing was changed.{ErrorIdSuffix}", "Error",
+                Dialogs.Show($"Sale could not be saved. Nothing was changed.{ErrorIdSuffix}", "Error",
                     MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
             finally
@@ -592,7 +592,7 @@ namespace WinFormsApp2
         {
             if (string.IsNullOrEmpty(_filePath) || !File.Exists(_filePath))
             {
-                MessageBox.Show("Invoice file not found. Cannot print.", "Print Error",
+                Dialogs.Show("Invoice file not found. Cannot print.", "Print Error",
                     MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
@@ -616,7 +616,7 @@ namespace WinFormsApp2
             catch (Exception ex)
             {
                 string errorId = AppLog.Error("Invoice print failed", ex);
-                MessageBox.Show($"The invoice could not be printed.\n\nError ID: {errorId}", "Print Error",
+                Dialogs.Show($"The invoice could not be printed.\n\nError ID: {errorId}", "Print Error",
                     MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
@@ -663,7 +663,7 @@ namespace WinFormsApp2
             catch (Exception ex)
             {
                 string errorId = AppLog.Error("Loading product details failed", ex);
-                MessageBox.Show($"Could not load product details.\n\nError ID: {errorId}", "Error",
+                Dialogs.Show($"Could not load product details.\n\nError ID: {errorId}", "Error",
                     MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
@@ -759,7 +759,7 @@ namespace WinFormsApp2
                         || !decimal.TryParse(Convert.ToString(row.Cells[2].Value), out decimal oldPrice)
                         || !decimal.TryParse(Convert.ToString(row.Cells[3].Value), out decimal oldDiscount))
                     {
-                        MessageBox.Show("The existing cart row has invalid values.", "Validation Error",
+                        Dialogs.Show("The existing cart row has invalid values.", "Validation Error",
                             MessageBoxButtons.OK, MessageBoxIcon.Warning);
                         return;
                     }
@@ -854,7 +854,7 @@ namespace WinFormsApp2
             catch (Exception ex)
             {
                 string errorId = AppLog.Error("Calculating cart totals failed", ex);
-                MessageBox.Show($"Could not calculate the total.\n\nError ID: {errorId}", "Error",
+                Dialogs.Show($"Could not calculate the total.\n\nError ID: {errorId}", "Error",
                     MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
@@ -967,7 +967,7 @@ namespace WinFormsApp2
                 var invoice = ctx.Invoices.AsNoTracking().FirstOrDefault(i => i.Id == invoiceId);
                 if (invoice is null)
                 {
-                    MessageBox.Show("Invoice not found.", "Invoice Not Found",
+                    Dialogs.Show("Invoice not found.", "Invoice Not Found",
                         MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     return;
                 }
@@ -1003,7 +1003,7 @@ namespace WinFormsApp2
             catch (Exception ex)
             {
                 string errorId = AppLog.Error("Loading invoice for edit failed", ex);
-                MessageBox.Show($"Could not load the invoice.\n\nError ID: {errorId}", "Error",
+                Dialogs.Show($"Could not load the invoice.\n\nError ID: {errorId}", "Error",
                     MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
@@ -1046,12 +1046,12 @@ namespace WinFormsApp2
 
                 if (!pdfOk)
                 {
-                    MessageBox.Show($"Invoice saved, PDF failed.{ErrorIdSuffix}", "Invoice Saved",
+                    Dialogs.Show($"Invoice saved, PDF failed.{ErrorIdSuffix}", "Invoice Saved",
                         MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 }
                 else
                 {
-                    var printChoice = MessageBox.Show(
+                    var printChoice = Dialogs.Show(
                         "Invoice saved!\n\nDo you want to print the updated invoice?",
                         "Print Invoice?",
                         MessageBoxButtons.YesNo,
@@ -1065,13 +1065,13 @@ namespace WinFormsApp2
             }
             catch (ValidationException ex)
             {
-                MessageBox.Show(ex.Message, "Validation Error",
+                Dialogs.Show(ex.Message, "Validation Error",
                     MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
             catch (Exception ex)
             {
                 _lastPdfError = AppLog.Error("Invoice save failed", ex);
-                MessageBox.Show($"Invoice could not be saved. Nothing was changed.{ErrorIdSuffix}", "Error",
+                Dialogs.Show($"Invoice could not be saved. Nothing was changed.{ErrorIdSuffix}", "Error",
                     MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
             finally
@@ -1086,7 +1086,7 @@ namespace WinFormsApp2
         {
             if (!File.Exists(_filePath))
             {
-                MessageBox.Show("Invoice file not found. Cannot preview.", "Preview Error",
+                Dialogs.Show("Invoice file not found. Cannot preview.", "Preview Error",
                     MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
@@ -1099,7 +1099,7 @@ namespace WinFormsApp2
             catch (Exception ex)
             {
                 string errorId = AppLog.Error("PDF preview failed", ex);
-                MessageBox.Show($"Could not open the PDF preview.\n\nError ID: {errorId}",
+                Dialogs.Show($"Could not open the PDF preview.\n\nError ID: {errorId}",
                     "Preview Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
@@ -1132,7 +1132,7 @@ namespace WinFormsApp2
             if (GenerateInvoice(textBox1.Text, invoiceType, previewId))
                 ShowPDFPreview();
             else
-                MessageBox.Show($"Invoice PDF could not be generated.{ErrorIdSuffix}", "Preview Error",
+                Dialogs.Show($"Invoice PDF could not be generated.{ErrorIdSuffix}", "Preview Error",
                     MessageBoxButtons.OK, MessageBoxIcon.Warning);
         }
 

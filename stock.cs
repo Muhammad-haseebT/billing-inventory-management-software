@@ -95,7 +95,7 @@ namespace WinFormsApp2
             catch (Exception ex)
             {
                 string errorId = AppLog.Error("Loading products for stock failed", ex);
-                MessageBox.Show($"Could not load products.\n\nError ID: {errorId}", "Error",
+                Dialogs.Show($"Could not load products.\n\nError ID: {errorId}", "Error",
                     MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
@@ -144,13 +144,13 @@ namespace WinFormsApp2
             }
             catch (ValidationException ex)
             {
-                MessageBox.Show(ex.Message, "Validation Error",
+                Dialogs.Show(ex.Message, "Validation Error",
                     MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
             catch (Exception ex)
             {
                 string errorId = AppLog.Error("Updating product stock failed", ex);
-                MessageBox.Show($"The product could not be updated.\n\nError ID: {errorId}", "Error",
+                Dialogs.Show($"The product could not be updated.\n\nError ID: {errorId}", "Error",
                     MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
             finally
@@ -189,7 +189,7 @@ namespace WinFormsApp2
             catch (Exception ex)
             {
                 string errorId = AppLog.Error("Loading product detail failed", ex);
-                MessageBox.Show($"Could not load the product.\n\nError ID: {errorId}", "Error",
+                Dialogs.Show($"Could not load the product.\n\nError ID: {errorId}", "Error",
                     MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }

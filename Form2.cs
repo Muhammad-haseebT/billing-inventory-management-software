@@ -156,12 +156,12 @@ namespace WinFormsApp2
             }
             catch (ValidationException ex)
             {
-                MessageBox.Show(ex.Message);
+                Dialogs.Show(ex.Message);
             }
             catch (Exception ex)
             {
                 string errorId = AppLog.Error("Registration failed", ex);
-                MessageBox.Show($"Registration could not be completed.\n\nError ID: {errorId}", "Error",
+                Dialogs.Show($"Registration could not be completed.\n\nError ID: {errorId}", "Error",
                     MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
             finally
@@ -202,7 +202,7 @@ namespace WinFormsApp2
             catch (Exception ex)
             {
                 string errorId = AppLog.Error("Register screen database check failed", ex);
-                MessageBox.Show(
+                Dialogs.Show(
                     $"Cannot connect to database. Please check your connection settings.\n\nError ID: {errorId}",
                     "Database Error",
                     MessageBoxButtons.OK,

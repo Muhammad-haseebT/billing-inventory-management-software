@@ -153,7 +153,7 @@ namespace WinFormsApp2
                 if (!IsDisposed && version == _loadVersion)
                 {
                     string errorId = AppLog.Error("Loading products failed", ex);
-                    MessageBox.Show($"Could not load products.\n\nError ID: {errorId}", "Error",
+                    Dialogs.Show($"Could not load products.\n\nError ID: {errorId}", "Error",
                         MessageBoxButtons.OK, MessageBoxIcon.Error);
                 }
             }

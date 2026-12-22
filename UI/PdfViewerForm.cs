@@ -57,12 +57,12 @@ namespace WinFormsApp2.UI
                 try
                 {
                     File.Copy(_filePath, dlg.FileName, overwrite: true);
-                    MessageBox.Show("PDF copy saved.", "Save Copy",
+                    Dialogs.Show("PDF copy saved.", "Save Copy",
                         MessageBoxButtons.OK, MessageBoxIcon.Information);
                 }
                 catch (Exception ex)
                 {
-                    MessageBox.Show($"Could not save the copy.\n\n{ex.Message}", "Save Copy",
+                    Dialogs.Show($"Could not save the copy.\n\n{ex.Message}", "Save Copy",
                         MessageBoxButtons.OK, MessageBoxIcon.Error);
                 }
             }

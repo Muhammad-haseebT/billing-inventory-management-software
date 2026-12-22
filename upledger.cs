@@ -108,7 +108,7 @@ namespace WinFormsApp2
             catch (Exception ex)
             {
                 string errorId = AppLog.Error("Loading customers for payment failed", ex);
-                MessageBox.Show($"Could not load customers.\n\nError ID: {errorId}", "Error",
+                Dialogs.Show($"Could not load customers.\n\nError ID: {errorId}", "Error",
                     MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
@@ -169,13 +169,13 @@ namespace WinFormsApp2
             }
             catch (ValidationException ex)
             {
-                MessageBox.Show(ex.Message, "Validation Error",
+                Dialogs.Show(ex.Message, "Validation Error",
                     MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
             catch (Exception ex)
             {
                 string errorId = AppLog.Error("Payment save failed", ex);
-                MessageBox.Show($"Payment could not be saved. Nothing was changed.\n\nError ID: {errorId}",
+                Dialogs.Show($"Payment could not be saved. Nothing was changed.\n\nError ID: {errorId}",
                     "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
             finally
@@ -211,7 +211,7 @@ namespace WinFormsApp2
             catch (Exception ex)
             {
                 string errorId = AppLog.Error("Loading customer credit failed", ex);
-                MessageBox.Show($"Could not load the customer credit.\n\nError ID: {errorId}", "Error",
+                Dialogs.Show($"Could not load the customer credit.\n\nError ID: {errorId}", "Error",
                     MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }

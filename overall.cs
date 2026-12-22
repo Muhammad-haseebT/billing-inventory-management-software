@@ -152,7 +152,7 @@ namespace WinFormsApp2
                 if (!IsDisposed && version == _loadVersion)
                 {
                     string errorId = AppLog.Error("Loading customer ledger failed", ex);
-                    MessageBox.Show($"Could not load the customer ledger.\n\nError ID: {errorId}", "Error",
+                    Dialogs.Show($"Could not load the customer ledger.\n\nError ID: {errorId}", "Error",
                         MessageBoxButtons.OK, MessageBoxIcon.Error);
                 }
             }

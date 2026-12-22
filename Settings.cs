@@ -71,7 +71,7 @@ namespace WinFormsApp2
         {
             if (!decimal.TryParse(_taxRate.Text, out var tax))
             {
-                MessageBox.Show("Tax rate must be a number.", "Settings", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                Dialogs.Show("Tax rate must be a number.", "Settings", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
             var cfg = new AppConfig
@@ -84,7 +84,7 @@ namespace WinFormsApp2
                 Industry = _industry.SelectedItem?.ToString() ?? "Retail"
             };
             ConfigService.Save(cfg);
-            MessageBox.Show("Settings saved.", "Settings", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            Dialogs.Show("Settings saved.", "Settings", MessageBoxButtons.OK, MessageBoxIcon.Information);
             Close();
         }
     }

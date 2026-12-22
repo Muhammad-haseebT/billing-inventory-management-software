@@ -18,7 +18,7 @@ namespace WinFormsApp2
             Application.ThreadException += (s, e) =>
             {
                 string errorId = AppLog.Error("Unhandled UI thread error", e.Exception);
-                MessageBox.Show(
+                Dialogs.Show(
                     $"An unexpected error occurred.\n\nError ID: {errorId}",
                     "Unhandled Error",
                     MessageBoxButtons.OK,
@@ -29,7 +29,7 @@ namespace WinFormsApp2
             {
                 var ex = e.ExceptionObject as Exception;
                 string errorId = AppLog.Error("Unhandled background thread error", ex);
-                MessageBox.Show(
+                Dialogs.Show(
                     $"A fatal error occurred.\n\nError ID: {errorId}",
                     "Fatal Error",
                     MessageBoxButtons.OK,
@@ -69,13 +69,13 @@ namespace WinFormsApp2
                 // Expected startup messages (missing config, old schema, DB down) are safe to show.
                 if (ex.InnerException is not null)
                     AppLog.Error("Startup database or schema check failed", ex);
-                MessageBox.Show(ex.Message, "Startup Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                Dialogs.Show(ex.Message, "Startup Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 return;
             }
             catch (Exception ex)
             {
                 string errorId = AppLog.Error("Startup failed", ex);
-                MessageBox.Show(
+                Dialogs.Show(
                     $"The application could not start.\n\nError ID: {errorId}",
                     "Startup Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 return;

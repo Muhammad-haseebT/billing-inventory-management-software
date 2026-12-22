@@ -177,7 +177,7 @@ namespace WinFormsApp2
                 if (!IsDisposed && version == _loadVersion)
                 {
                     string errorId = AppLog.Error("Loading invoices failed", ex);
-                    MessageBox.Show($"Could not load invoices.\n\nError ID: {errorId}", "Error",
+                    Dialogs.Show($"Could not load invoices.\n\nError ID: {errorId}", "Error",
                         MessageBoxButtons.OK, MessageBoxIcon.Error);
                 }
             }
@@ -217,7 +217,7 @@ namespace WinFormsApp2
                 {
                     // Show the stored path so the user knows what went wrong
                     string missingPath = string.IsNullOrEmpty(filePath) ? "(no path stored)" : filePath;
-                    DialogResult browse = MessageBox.Show(
+                    DialogResult browse = Dialogs.Show(
                         $"Invoice PDF not found at stored path:\n{missingPath}\n\nWould you like to browse for the file manually?",
                         "File Not Found",
                         MessageBoxButtons.YesNo,

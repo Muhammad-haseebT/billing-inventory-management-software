@@ -15,7 +15,7 @@ namespace WinFormsApp2
         private string _currentPage = "Dashboard";
         private bool _loggingOut;
         // Test seam: the off-screen harness replaces this to answer the exit prompt without a modal dialog.
-        internal static Func<DialogResult> ConfirmExitPrompt = () => MessageBox.Show(
+        internal static Func<DialogResult> ConfirmExitPrompt = () => Dialogs.Show(
             "Are you sure you want to exit?",
             "Exit Confirmation",
             MessageBoxButtons.YesNo,
