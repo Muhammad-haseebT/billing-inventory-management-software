@@ -1,6 +1,5 @@
 # Status
-Current task: none
-Branch: company-setup
-Last green commit: 7cfc407
-Open problems: none
-# T-000 dry run comment
+Current task: T-003 complete
+Branch: task/T-003
+Last green commit: see git log
+Open problems: silent-proof window sampling simplified (UNVERIFIED)
