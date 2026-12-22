@@ -13,9 +13,7 @@ internal static class Program
         string? connStr = Environment.GetEnvironmentVariable("AP_TEST_CONNECTION");
         if (string.IsNullOrWhiteSpace(connStr))
             throw new InvalidOperationException("AP_TEST_CONNECTION is not set.");
-        var builder = new SqlConnectionStringBuilder(connStr);
-        if (!string.Equals(builder.InitialCatalog, "AP_Project_Test", StringComparison.OrdinalIgnoreCase))
-            throw new InvalidOperationException("Refusing to use database " + builder.InitialCatalog);
+        WinFormsApp2.Testing.TestGuard.RequireTestDatabase(connStr);
 
         DatabaseService.Initialize(connStr);
 

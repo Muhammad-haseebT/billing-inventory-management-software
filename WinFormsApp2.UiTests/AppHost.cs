@@ -17,6 +17,9 @@ public sealed class AppHost : IDisposable
 
     public AppHost()
     {
+        string connStr = Environment.GetEnvironmentVariable("AP_TEST_CONNECTION") ?? string.Empty;
+        WinFormsApp2.Testing.TestGuard.RequireTestDatabase(connStr);
+
         string exe = FindExe();
         string dir = Path.GetDirectoryName(exe)!;
 
@@ -25,8 +28,7 @@ public sealed class AppHost : IDisposable
             WorkingDirectory = dir,
             UseShellExecute = false
         };
-        psi.EnvironmentVariables["ConnectionStrings__DefaultConnection"] =
-            Environment.GetEnvironmentVariable("AP_TEST_CONNECTION") ?? string.Empty;
+        psi.EnvironmentVariables["ConnectionStrings__DefaultConnection"] = connStr;
         psi.EnvironmentVariables["PCE_UI_AUDIT"] = "1";
         string? dotnetRoot = Environment.GetEnvironmentVariable("DOTNET_ROOT");
         if (!string.IsNullOrWhiteSpace(dotnetRoot))

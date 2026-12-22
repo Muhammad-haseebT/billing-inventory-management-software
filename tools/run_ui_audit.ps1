@@ -1,3 +1,7 @@
+param(
+    [switch]$Empty
+)
+
 $ErrorActionPreference = "Stop"
 
 $root = Split-Path -Parent $PSScriptRoot
@@ -5,8 +9,11 @@ if (-not $root) { $root = (Get-Location).Path }
 
 $conn = $env:AP_TEST_CONNECTION
 if ([string]::IsNullOrWhiteSpace($conn)) { throw "AP_TEST_CONNECTION is not set." }
-if ($conn -notmatch "AP_Project_Test") { throw "AP_TEST_CONNECTION must name AP_Project_Test." }
-if ($conn -match "Database=AP_Project;") { throw "Refusing AP_Project." }
+
+$connBuilder = New-Object System.Data.SqlClient.SqlConnectionStringBuilder($conn)
+if (-not [string]::Equals($connBuilder.InitialCatalog, "AP_Project_Test", [StringComparison]::OrdinalIgnoreCase)) {
+    throw "Refusing to use database '$($connBuilder.InitialCatalog)'."
+}
 
 $dotnet = if ($env:DOTNET_ROOT) { Join-Path $env:DOTNET_ROOT "dotnet.exe" } else { "dotnet" }
 
@@ -18,7 +25,9 @@ try {
     & $dotnet build WinFormsApp2.Seed/WinFormsApp2.Seed.csproj -c Debug -v minimal
     if ($LASTEXITCODE -ne 0) { throw "Seed build failed." }
 
-    & $dotnet run --project WinFormsApp2.Seed/WinFormsApp2.Seed.csproj -c Debug --no-build
+    $seedArgs = @()
+    if ($Empty) { $seedArgs += "--empty" }
+    & $dotnet run --project WinFormsApp2.Seed/WinFormsApp2.Seed.csproj -c Debug --no-build -- @seedArgs
     if ($LASTEXITCODE -ne 0) { throw "Seed failed." }
 
     & $dotnet test WinFormsApp2.UiTests/WinFormsApp2.UiTests.csproj -c Debug --no-build

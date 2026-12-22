@@ -52,6 +52,12 @@ namespace WinFormsApp2
                         "Connection string 'DefaultConnection' not found. Set the environment variable " +
                         "ConnectionStrings__DefaultConnection or add appsettings.json.");
 
+                // In audit mode, refuse anything but the test database.
+#if DEBUG
+                if (Environment.GetEnvironmentVariable("PCE_UI_AUDIT") == "1")
+                    WinFormsApp2.Testing.TestGuard.RequireTestDatabase(connectionString);
+#endif
+
                 // Initialize the database service once for the whole application lifetime
                 DatabaseService.Initialize(connectionString);
 

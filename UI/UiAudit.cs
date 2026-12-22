@@ -15,6 +15,7 @@ namespace WinFormsApp2.UI
 
         public static void Poll(Form3 shell)
         {
+            if (Environment.GetEnvironmentVariable("PCE_UI_AUDIT") != "1") return;
             try
             {
                 string root = ProjectRoot();

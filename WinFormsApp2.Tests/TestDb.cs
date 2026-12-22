@@ -25,11 +25,8 @@ public static class TestDb
                 throw new InvalidOperationException(
                     "AP_TEST_CONNECTION is not set. Tests run only against AP_Project_Test.");
 
+            WinFormsApp2.Testing.TestGuard.RequireTestDatabase(value);
             var builder = new SqlConnectionStringBuilder(value);
-            if (!string.Equals(builder.InitialCatalog, AllowedDatabase, StringComparison.OrdinalIgnoreCase))
-                throw new InvalidOperationException(
-                    $"Refusing to use database '{builder.InitialCatalog}'. Tests run only against {AllowedDatabase}.");
-
             _connectionString = builder.ConnectionString;
             return _connectionString;
         }
