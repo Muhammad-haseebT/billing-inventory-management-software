@@ -89,7 +89,7 @@ WinFormsApp2.sln
 
 1. Clone the repository.
    ```
-   git clone https://github.com/Muhammad-haseebT/WinFormsApp2.git
+   git clone https://github.com/Muhammad-haseebT/billing-inventory-management-software.git
    cd WinFormsApp2
    ```
 2. Create your local settings file from the example.
