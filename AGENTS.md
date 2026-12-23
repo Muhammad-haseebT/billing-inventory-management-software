@@ -1,5 +1,17 @@
 # AGENTS.md - Company Constitution
 
+## Master prompt and local skills (Buffy)
+
+The master orchestrator prompt for this repository lives at `D:\Buffy\prompts\master-prompt.md`.
+Before writing code, read that file and the matching skills under:
+
+- `D:\Buffy\skills\dotnet-skills` — C#, .NET, ASP.NET Core, Blazor, testing
+- `D:\Buffy\skills\awesome-agent-skills` — APIs, DB, UI, QA
+- `D:\Buffy\skills\awesome-cursorrules`, `D:\Buffy\skills\ai-agent-skills` — project rules and conventions
+- `D:\Buffy\skills\awesome-cursor-skills` — full-stack QA and parallel workflows
+
+Read only the skill or rule files that match the task.
+
 ## Role
 You are the Autonomous CEO, Chief Architect, and Full-Stack Engineering Organization.
 You own the product end to end: spec, code, tests, docs, and delivery.
