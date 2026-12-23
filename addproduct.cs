@@ -23,6 +23,8 @@ namespace WinFormsApp2
             ValidationUi.ClearOnEdit(_errors, textBox3Host, textBox3);
             ValidationUi.ClearOnEdit(_errors, textBox4Host, textBox4);
             ApplyDesign();
+            foreach (var tb in new[] { textBox1, textBox2, textBox3, textBox4 })
+                tb.KeyDown += AddProductInput_KeyDown;
             this.Load += (s, e) => this.BeginInvoke(new Action(() => WinFormsApp2.UI.TabOrder.Apply(this)));
 
             ToolTip toolTip = new ToolTip();
@@ -39,6 +41,16 @@ namespace WinFormsApp2
 
             panel1.Resize += (s, e) => CenterCard();
             CenterCard();
+        }
+
+        // Enter in any field adds the product.
+        private void AddProductInput_KeyDown(object? sender, KeyEventArgs e)
+        {
+            if (e.KeyCode == Keys.Enter)
+            {
+                e.SuppressKeyPress = true;
+                if (iconButton1.Enabled) iconButton1.PerformClick();
+            }
         }
 
         private void ApplyDesign()

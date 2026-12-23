@@ -46,8 +46,11 @@ namespace WinFormsApp2
             iconPictureBox1.AccessibleName = "Show or hide password";
             button2.AccessibleName = "Sign in";
             button1.AccessibleName = "Create an account";
-            button2.TabIndex = 3;
-            button1.TabIndex = 4;
+            // Tab order: username, password, sign in, create account
+            textBox12Host.TabIndex = 0;
+            textBox2Host.TabIndex = 1;
+            button2.TabIndex = 2;
+            button1.TabIndex = 3;
         }
 
         private void CenterCard()
@@ -181,6 +184,7 @@ namespace WinFormsApp2
             else if (e.KeyCode == Keys.Escape)
             {
                 textBox2.Text = string.Empty;
+                e.SuppressKeyPress = true;
             }
         }
     }

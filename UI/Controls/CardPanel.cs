@@ -45,6 +45,7 @@ namespace WinFormsApp2.UI.Controls
 
             _titleLabel = new Label
             {
+                UseMnemonic = false,
                 Dock = DockStyle.Fill,
                 AutoSize = false,
                 TextAlign = ContentAlignment.MiddleLeft,

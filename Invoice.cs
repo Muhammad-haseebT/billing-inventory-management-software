@@ -38,6 +38,7 @@ namespace WinFormsApp2
             dataGridView1.RowsRemoved += (s, e) => UpdateInvoiceEmptyState();
 
             ApplyDesign();
+            textBox1.KeyDown += Search_KeyDown;
             this.Load += (s, e) => this.BeginInvoke(new Action(() => WinFormsApp2.UI.TabOrder.Apply(this)));
             this.Disposed += (s, e) => DisposeLoadCancellation();
             UpdateInvoiceEmptyState();
@@ -249,6 +250,16 @@ namespace WinFormsApp2
         /// Filters invoices by customer name using a parameterised LINQ .Contains().
         /// Debounced 300 ms; queries run async (BUG-022).
         /// </summary>
+        // Esc clears the search box and reloads all invoices.
+        private void Search_KeyDown(object? sender, KeyEventArgs e)
+        {
+            if (e.KeyCode == Keys.Escape && textBox1.Text.Length > 0)
+            {
+                e.SuppressKeyPress = true;
+                textBox1.Clear();
+            }
+        }
+
         private void textBox1_TextChanged_1(object sender, EventArgs e)
         {
             ScheduleLoad(textBox1.Text.Trim());

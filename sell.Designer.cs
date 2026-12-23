@@ -204,7 +204,7 @@ namespace WinFormsApp2
             tableLeft.Margin = Padding.Empty;
             tableLeft.Name = "tableLeft";
             tableLeft.RowCount = 2;
-            tableLeft.RowStyles.Add(new RowStyle(SizeType.Absolute, 206F));
+            tableLeft.RowStyles.Add(new RowStyle(SizeType.Absolute, 224F));
             tableLeft.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
             tableLeft.Size = new Size(675, 788);
             tableLeft.TabIndex = 0;
@@ -232,8 +232,8 @@ namespace WinFormsApp2
             tableCustomer.RowCount = 3;
             tableCustomer.RowStyles.Add(new RowStyle(SizeType.Absolute, 22F));
             tableCustomer.RowStyles.Add(new RowStyle(SizeType.Absolute, 40F));
-            tableCustomer.RowStyles.Add(new RowStyle(SizeType.Absolute, 72F));
-            tableCustomer.Size = new Size(643, 134);
+            tableCustomer.RowStyles.Add(new RowStyle(SizeType.Absolute, 78F));
+            tableCustomer.Size = new Size(643, 140);
             tableCustomer.TabIndex = 0;
 
             label1.AutoSize = false;
@@ -300,11 +300,11 @@ namespace WinFormsApp2
 
             panelEditRow.BackColor = Theme.SubtleBg;
             panelEditRow.Dock = DockStyle.Fill;
-            panelEditRow.Location = new Point(0, 70);
+            panelEditRow.Location = new Point(0, 76);
             panelEditRow.Margin = new Padding(0, 8, 0, 0);
             panelEditRow.Name = "panelEditRow";
             panelEditRow.Padding = new Padding(10, 4, 10, 4);
-            panelEditRow.Size = new Size(643, 64);
+            panelEditRow.Size = new Size(643, 70);
             panelEditRow.TabIndex = 2;
             panelEditRow.Controls.Add(tableEditRow);
             tableCustomer.Controls.Add(panelEditRow, 0, 2);
@@ -320,8 +320,8 @@ namespace WinFormsApp2
             tableEditRow.Margin = Padding.Empty;
             tableEditRow.Name = "tableEditRow";
             tableEditRow.RowCount = 2;
-            tableEditRow.RowStyles.Add(new RowStyle(SizeType.Absolute, 18F));
-            tableEditRow.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+            tableEditRow.RowStyles.Add(new RowStyle(SizeType.Absolute, 22F));
+            tableEditRow.RowStyles.Add(new RowStyle(SizeType.Absolute, 40F));
             tableEditRow.Size = new Size(623, 56);
             tableEditRow.TabIndex = 0;
 
@@ -577,9 +577,10 @@ namespace WinFormsApp2
             textBox4.ForeColor = Theme.TextPrimary;
             textBox4.Location = new Point(10, 8);
             textBox4.Name = "textBox4";
+            textBox4.PlaceholderText = "0";
             textBox4.Size = new Size(70, 23);
             textBox4.TabIndex = 8;
-            textBox4.Text = "0";
+            textBox4.Text = "";
             textBox4Host.BackColor = Theme.InputBg;
             textBox4Host.BorderColor = Theme.InputBorder;
             textBox4Host.CornerRadius = Theme.CardRadius;
@@ -711,7 +712,7 @@ namespace WinFormsApp2
             tableRight.Name = "tableRight";
             tableRight.RowCount = 2;
             tableRight.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
-            tableRight.RowStyles.Add(new RowStyle(SizeType.Absolute, 276F));
+            tableRight.RowStyles.Add(new RowStyle(SizeType.Absolute, 280F));
             tableRight.Size = new Size(461, 788);
             tableRight.TabIndex = 0;
             tableRight.Controls.Add(cardCart, 0, 0);
@@ -764,32 +765,37 @@ namespace WinFormsApp2
             dataGridView1.CellValueChanged += dataGridView1_CellValueChanged;
 
             Column2.AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
-            Column2.FillWeight = 32F;
+            Column2.FillWeight = 28F;
             Column2.HeaderText = "Item";
+            Column2.MinimumWidth = 80;
             Column2.Name = "Column2";
             Column2.ReadOnly = true;
 
             Column3.AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
-            Column3.FillWeight = 12F;
+            Column3.FillWeight = 11F;
             Column3.HeaderText = "Qty";
+            Column3.MinimumWidth = 36;
             Column3.Name = "Column3";
             Column3.ReadOnly = true;
 
             Column4.AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
-            Column4.FillWeight = 16F;
+            Column4.FillWeight = 18F;
             Column4.HeaderText = "Price";
+            Column4.MinimumWidth = 56;
             Column4.Name = "Column4";
             Column4.ReadOnly = true;
 
             Column6.AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
-            Column6.FillWeight = 20F;
+            Column6.FillWeight = 15F;
             Column6.HeaderText = "Disc %";
+            Column6.MinimumWidth = 46;
             Column6.Name = "Column6";
             Column6.ReadOnly = true;
 
             Column5.AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
-            Column5.FillWeight = 20F;
+            Column5.FillWeight = 28F;
             Column5.HeaderText = "Total";
+            Column5.MinimumWidth = 66;
             Column5.Name = "Column5";
             Column5.ReadOnly = true;
 
@@ -799,7 +805,7 @@ namespace WinFormsApp2
             Column1.Name = "Column1";
             Column1.Resizable = DataGridViewTriState.False;
             Column1.Text = "Delete";
-            Column1.Width = 50;
+            Column1.Width = 58;
 
             Column7.AutoSizeMode = DataGridViewAutoSizeColumnMode.None;
             Column7.FlatStyle = FlatStyle.Flat;
@@ -807,7 +813,7 @@ namespace WinFormsApp2
             Column7.Name = "Column7";
             Column7.Resizable = DataGridViewTriState.False;
             Column7.Text = "Edit";
-            Column7.Width = 44;
+            Column7.Width = 50;
 
             emptyCart.Dock = DockStyle.Fill;
             emptyCart.Icon = FontAwesome.Sharp.IconChar.CartShopping;
@@ -823,7 +829,7 @@ namespace WinFormsApp2
             cardSummary.Location = new Point(0, 512);
             cardSummary.Margin = new Padding(0, 16, 0, 0);
             cardSummary.Name = "cardSummary";
-            cardSummary.Size = new Size(461, 260);
+            cardSummary.Size = new Size(461, 264);
             cardSummary.TabIndex = 1;
             cardSummary.Title = "";
             cardSummary.Body.Controls.Add(panel2);
@@ -834,7 +840,7 @@ namespace WinFormsApp2
             panel2.Margin = Padding.Empty;
             panel2.Name = "panel2";
             panel2.Padding = Padding.Empty;
-            panel2.Size = new Size(429, 228);
+            panel2.Size = new Size(429, 232);
             panel2.TabIndex = 8;
             panel2.Paint += panel2_Paint;
             panel2.Controls.Add(tableSummary);
@@ -849,12 +855,12 @@ namespace WinFormsApp2
             tableSummary.Name = "tableSummary";
             tableSummary.RowCount = 6;
             tableSummary.RowStyles.Add(new RowStyle(SizeType.Absolute, 28F)); // Profit
-            tableSummary.RowStyles.Add(new RowStyle(SizeType.Absolute, 46F)); // Total
+            tableSummary.RowStyles.Add(new RowStyle(SizeType.Absolute, 50F)); // Total
             tableSummary.RowStyles.Add(new RowStyle(SizeType.Absolute, 24F)); // Received label
             tableSummary.RowStyles.Add(new RowStyle(SizeType.Absolute, 40F)); // Received input
             tableSummary.RowStyles.Add(new RowStyle(SizeType.Absolute, 48F)); // Complete Sale
             tableSummary.RowStyles.Add(new RowStyle(SizeType.Absolute, 42F)); // Save changes / Preview
-            tableSummary.Size = new Size(429, 228);
+            tableSummary.Size = new Size(429, 232);
             tableSummary.TabIndex = 0;
 
             label8.Anchor = AnchorStyles.Left;

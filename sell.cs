@@ -90,8 +90,13 @@ namespace WinFormsApp2
             ValidationUi.ClearOnEdit(_errors, textBox9Host, textBox9);
             ApplyDesign();
 
-                        try { tableCustomer.RowStyles[2].Height = 60; } catch { }
-            try { tableEditRow.RowStyles[0].Height = 16; tableEditRow.RowStyles[1].SizeType = SizeType.Absolute; tableEditRow.RowStyles[1].Height = 28; } catch { }
+            // Total value uses a large font; fit the text box to the font so it is not clipped.
+            Theme.FitHeightToFont(textBox8);
+            dataGridView1.Columns["Column6"].HeaderCell.Style.WrapMode = DataGridViewTriState.True;
+
+            textBox1.KeyDown += CustomerName_KeyDown;
+            textBox10.KeyDown += EditInvoiceId_KeyDown;
+
             this.Load += (s, e) => this.BeginInvoke(new Action(() => WinFormsApp2.UI.TabOrder.Apply(this)));
             UpdateCartEmptyState();
         }
@@ -132,7 +137,7 @@ namespace WinFormsApp2
             _errors.Clear();
             textBox2.Text = string.Empty;
             textBox3.Text = string.Empty;
-            textBox4.Text = "0";
+            textBox4.Text = string.Empty;
             iconButton2.Enabled = true;
             comboBox1.Enabled = true;
             iconButton3.Enabled = false;
@@ -142,6 +147,31 @@ namespace WinFormsApp2
         private void UpdateCartEmptyState()
         {
             emptyCart.UpdateState(dataGridView1, "Cart is empty, add an item");
+        }
+
+        // Enter in the customer name moves to the product picker.
+        private void CustomerName_KeyDown(object? sender, KeyEventArgs e)
+        {
+            if (e.KeyCode == Keys.Enter)
+            {
+                e.SuppressKeyPress = true;
+                if (comboBox1.Enabled) comboBox1.Focus();
+            }
+        }
+
+        // Enter loads the invoice, Esc clears the invoice id field.
+        private void EditInvoiceId_KeyDown(object? sender, KeyEventArgs e)
+        {
+            if (e.KeyCode == Keys.Enter)
+            {
+                e.SuppressKeyPress = true;
+                if (iconButton4.Enabled) iconButton4.PerformClick();
+            }
+            else if (e.KeyCode == Keys.Escape)
+            {
+                e.SuppressKeyPress = true;
+                textBox10.Text = string.Empty;
+            }
         }
 
         private void SellInput_KeyDown(object? sender, KeyEventArgs e)
@@ -474,6 +504,7 @@ namespace WinFormsApp2
             dataGridView1.Rows.Clear();
             textBox8.Text = "0";
             textBox10.Text = string.Empty;
+            textBox4.Text = string.Empty;
             _invoiceId = 0;
             _editReceived = 0m;
             panelEditBanner.Visible = false;
@@ -681,7 +712,7 @@ namespace WinFormsApp2
             textBox5.Text = "0";
             textBox6.Text = "0";
             textBox3.Text = "0";
-            textBox4.Text = "0";
+            textBox4.Text = string.Empty;
         }
 
         // ── Add to Cart ──────────────────────────────────────────────────────
@@ -697,13 +728,11 @@ namespace WinFormsApp2
                 return;
             }
 
-            if (string.IsNullOrEmpty(textBox2.Text) || string.IsNullOrEmpty(textBox3.Text) || string.IsNullOrEmpty(textBox4.Text))
+            if (string.IsNullOrEmpty(textBox2.Text) || string.IsNullOrEmpty(textBox3.Text))
             {
                 if (string.IsNullOrEmpty(textBox2.Text)) _errors.SetError(textBox2Host, "Please fill all fields");
                 if (string.IsNullOrEmpty(textBox3.Text)) _errors.SetError(textBox3Host, "Please fill all fields");
-                if (string.IsNullOrEmpty(textBox4.Text)) _errors.SetError(textBox4Host, "Please fill all fields");
-                (string.IsNullOrEmpty(textBox2.Text) ? textBox2
-                    : string.IsNullOrEmpty(textBox3.Text) ? textBox3 : textBox4).Focus();
+                (string.IsNullOrEmpty(textBox2.Text) ? textBox2 : textBox3).Focus();
                 return;
             }
 
@@ -728,8 +757,12 @@ namespace WinFormsApp2
                 return;
             }
 
-            if (!decimal.TryParse(textBox4.Text.Trim(), out decimal discountPercent)
-                || discountPercent < 0 || discountPercent > 100)
+            // An empty discount box means 0 percent.
+            decimal discountPercent = 0m;
+            string discountText = textBox4.Text.Trim();
+            if (discountText.Length > 0 &&
+                (!decimal.TryParse(discountText, out discountPercent)
+                 || discountPercent < 0 || discountPercent > 100))
             {
                 _errors.SetError(textBox4Host, "Discount must be a number between 0 and 100.");
                 textBox4.Focus();
@@ -923,8 +956,12 @@ namespace WinFormsApp2
                         return;
                     }
 
-                    if (!decimal.TryParse(textBox4.Text.Trim(), out decimal discountPercent)
-                        || discountPercent < 0 || discountPercent > 100)
+                    // An empty discount box means 0 percent.
+                    decimal discountPercent = 0m;
+                    string discountText = textBox4.Text.Trim();
+                    if (discountText.Length > 0 &&
+                        (!decimal.TryParse(discountText, out discountPercent)
+                         || discountPercent < 0 || discountPercent > 100))
                     {
                         _errors.SetError(textBox4Host, "Discount must be a number between 0 and 100.");
                         textBox4.Focus();

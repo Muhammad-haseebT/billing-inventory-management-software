@@ -34,6 +34,9 @@ namespace WinFormsApp2
             dataGridView1.RowsRemoved += (s, e) => UpdateLedgerEmptyState();
 
             ApplyDesign();
+            Theme.FitHeightToFont(textBox2);
+            Theme.FitHeightToFont(textBox3);
+            textBox1.KeyDown += Search_KeyDown;
             this.Load += (s, e) => this.BeginInvoke(new Action(() => WinFormsApp2.UI.TabOrder.Apply(this)));
             this.Disposed += (s, e) => DisposeLoadCancellation();
             UpdateLedgerEmptyState();
@@ -68,6 +71,16 @@ namespace WinFormsApp2
             {
                 e.Value = Theme.Money(amount);
                 e.FormattingApplied = true;
+            }
+        }
+
+        // Esc clears the search box and reloads the full list.
+        private void Search_KeyDown(object? sender, KeyEventArgs e)
+        {
+            if (e.KeyCode == Keys.Escape && textBox1.Text.Length > 0)
+            {
+                e.SuppressKeyPress = true;
+                textBox1.Clear();
             }
         }
 

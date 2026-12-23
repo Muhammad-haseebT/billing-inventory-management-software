@@ -26,6 +26,8 @@ namespace WinFormsApp2
             ValidationUi.ClearOnSelect(_errors, comboBox1Host, comboBox1);
             ValidationUi.ClearOnEdit(_errors, textBox2Host, textBox2);
             ApplyDesign();
+            Theme.FitHeightToFont(textBox1);
+            textBox2.KeyDown += Amount_KeyDown;
             this.Load += (s, e) => this.BeginInvoke(new Action(() => WinFormsApp2.UI.TabOrder.Apply(this)));
 
             _emptyState = new EmptyState
@@ -182,6 +184,21 @@ namespace WinFormsApp2
             {
                 _isSaving = false;
                 iconButton1.Enabled = _hasCustomers;
+            }
+        }
+
+        // Enter saves the payment, Esc clears the amount field.
+        private void Amount_KeyDown(object? sender, KeyEventArgs e)
+        {
+            if (e.KeyCode == Keys.Enter)
+            {
+                e.SuppressKeyPress = true;
+                if (iconButton1.Enabled) iconButton1.PerformClick();
+            }
+            else if (e.KeyCode == Keys.Escape)
+            {
+                e.SuppressKeyPress = true;
+                textBox2.Text = string.Empty;
             }
         }
 

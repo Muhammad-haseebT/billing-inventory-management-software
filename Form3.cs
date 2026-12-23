@@ -63,8 +63,11 @@ namespace WinFormsApp2
                 Text = "Settings",
                 Dock = DockStyle.Right,
                 Width = 90,
-                FlatStyle = FlatStyle.Flat
+                FlatStyle = FlatStyle.Flat,
+                AccessibleName = "Settings"
             };
+            Theme.StyleSecondaryButton(settingsButton);
+            settingsButton.Margin = new Padding(0, 8, 8, 8);
             settingsButton.Click += (_, _) =>
             {
                 using var form = new SettingsForm();

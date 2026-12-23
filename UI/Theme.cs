@@ -80,6 +80,22 @@ namespace WinFormsApp2.UI
         public static readonly Font LinkFont = new Font(FontFamily, 10F, FontStyle.Underline);
         public static readonly Font NavFont = new Font(FontFamily, 10F, FontStyle.Regular);
 
+        /// <summary>
+        /// Makes a single-line TextBox tall enough for its current font so the text
+        /// is not clipped. Keeps the height correct when the font changes (DPI change).
+        /// </summary>
+        public static void FitHeightToFont(TextBox textBox)
+        {
+            void Fit()
+            {
+                if (textBox.IsDisposed) return;
+                textBox.AutoSize = false;
+                textBox.Height = textBox.Font.Height + 2;
+            }
+            Fit();
+            textBox.FontChanged += (s, e) => Fit();
+        }
+
         // ── Formatting ─────────────────────────────────────────────────────
 
         /// <summary>Money display: "Rs 1,234.50" (2 decimals, thousand separators).</summary>

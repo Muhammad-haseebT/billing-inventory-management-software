@@ -32,6 +32,8 @@ namespace WinFormsApp2
             textBox1Host.PerformLayout();
             textBox2Host.PerformLayout();
             textBox3Host.PerformLayout();
+            foreach (var tb in new[] { textBox1, textBox2, textBox3 })
+                tb.KeyDown += StockInput_KeyDown;
             this.Load += (s, e) => this.BeginInvoke(new Action(() => WinFormsApp2.UI.TabOrder.Apply(this)));
 
             ToolTip toolTip = new ToolTip();
@@ -53,6 +55,16 @@ namespace WinFormsApp2
             comboBox1.AutoCompleteSource = AutoCompleteSource.ListItems;
             if (comboBox1.Items.Count > 0)
                 comboBox1.SelectedIndex = 0;
+        }
+
+        // Enter in any value field triggers Update Stock.
+        private void StockInput_KeyDown(object? sender, KeyEventArgs e)
+        {
+            if (e.KeyCode == Keys.Enter)
+            {
+                e.SuppressKeyPress = true;
+                if (iconButton1.Enabled) iconButton1.PerformClick();
+            }
         }
 
         private void ApplyDesign()
